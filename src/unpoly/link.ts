@@ -67,12 +67,15 @@ export const linkConfig = newConfig('up.link.config', (): t.LinkConfig => ({
 }))
 
 function isPreloadDisabled(link: Element): boolean {
-  // (1) Don't preload when we cannot change the browser URL. Following such a link will make a full page load ignoring our cache.
+  // (1) Don't preload when we cannot change the browser URL. Only following a link with a truthy [up-history]
+  //     then makes a full page load ignoring our cache, but we disable preloading for all links.
   //     When up.history.config.enabled excludes 'location', we never change the browser URL, so we can preload.
   // (2) Don't preload when the link isn't going to be handled by Unpoly.
-  // (3) Don't preload when we're not going to cache the content according to up.network.config.autoCache.
+  // (3) Don't preload a cross-origin URL, which would make a full page load. The cross-origin selectors in
+  //     config.noFollowSelectors only compare the host, and miss a URL with another protocol.
+  // (4) Don't preload when we're not going to cache the content according to up.network.config.autoCache.
   //     By default this only caches safe links.
-  return (!canPushState() && isHistoryEnabled('location')) || !isFollowable(link) || !willCache(link)
+  return (!canPushState() && isHistoryEnabled('location')) || !isFollowable(link) || u.isCrossOrigin(followURL(link) || '') || !willCache(link)
 }
 
 function willCache(link: Element): boolean | undefined {

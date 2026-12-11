@@ -1164,6 +1164,47 @@ describe('up.link', function() {
         expect(jasmine.Ajax.requests.count()).toBe(0)
       })
 
+      it('rejects without making a request or loading a new page for a link with a cross-origin [href]', async function() {
+        const loadPage = up.network.loadPage.mock()
+        const [link] = htmlFixtureList('<a href="https://other-domain.tld/path" up-target="#target">label</a>')
+
+        const promise = up.link.preload(link)
+        await wait()
+
+        expect(loadPage).not.toHaveBeenCalled()
+        expect(jasmine.Ajax.requests.count()).toBe(0)
+        await expectAsync(promise).toBeRejectedWith(jasmine.objectContaining({ name: 'up.Error', message: jasmine.stringContaining('Will not preload') }))
+      })
+
+      it('rejects without making a request or loading a new page when a cross-origin { url } is given', async function() {
+        const loadPage = up.network.loadPage.mock()
+        const [link] = htmlFixtureList('<a href="/path" up-target="#target">label</a>')
+
+        const promise = up.link.preload(link, { url: 'https://other-domain.tld/path' })
+        await wait()
+
+        expect(loadPage).not.toHaveBeenCalled()
+        expect(jasmine.Ajax.requests.count()).toBe(0)
+        await expectAsync(promise).toBeRejectedWith(jasmine.objectContaining({ name: 'up.Error', message: jasmine.stringContaining('Will not preload') }))
+      })
+
+      describeFallback('canPushState', function() {
+
+        it('rejects without making a request or loading a new page for a link that updates history', async function() {
+          up.history.config.enabled = true
+          const loadPage = up.network.loadPage.mock()
+          const [link] = htmlFixtureList('<a href="/path" up-target="#target" up-history="true">label</a>')
+
+          const promise = up.link.preload(link)
+          await wait()
+
+          expect(loadPage).not.toHaveBeenCalled()
+          expect(jasmine.Ajax.requests.count()).toBe(0)
+          await expectAsync(promise).toBeRejectedWith(jasmine.objectContaining({ name: 'up.Error', message: jasmine.stringContaining('Will not preload') }))
+        })
+
+      })
+
       it('preloads a link with [up-preload=false]', async function() {
         const [link] = htmlFixtureList('<a href="/path" up-preload="false" up-target="#target">label</a>')
 

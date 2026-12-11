@@ -1,5 +1,5 @@
 import * as u from '../../util.js'
-import { Offline } from '../../error.js'
+import { Offline, UpError } from '../../error.js'
 import { render, toFailKey } from '../../fragment.js'
 import { canPushState, isHistoryEnabled } from '../../history.js'
 import { printToStandard } from '../../log.js'
@@ -21,8 +21,11 @@ type RequestAttrs = URLRenderOptions & t.PreflightProps
 
 // Fulfills with a request for { preload: true }.
 export async function renderFromURL(options: URLRenderOptions): Promise<RenderResult | UpRequest> {
-  let reason = newPageReason(options)
+  let [reason, preloadIssue] = newPageReason(options) || []
   if (reason) {
+    // A preload only fills the cache. It must never navigate away from the page.
+    if (options.preload) throw new UpError(preloadIssue)
+
     printToStandard('up.render()', reason)
     // A full page load only uses the request options among the render options (and ignores { target }).
     loadPage(options as RequestOptions)
@@ -46,12 +49,13 @@ export async function renderFromURL(options: URLRenderOptions): Promise<RenderRe
   return await u.always(request, (responseOrError) => onRequestSettled(responseOrError, options, request))
 }
 
-function newPageReason(options: URLRenderOptions): string | undefined {
+// Returns a log message for the full page load, and an error message for a preload.
+function newPageReason(options: URLRenderOptions): [reason: string, preloadIssue: string] | undefined {
   // Rendering content from cross-origin URLs is out of scope for Unpoly.
   // We still allow users to call up.render() with a cross-origin URL, but
   // we will then make a full-page request.
   if (u.isCrossOrigin(options.url)) {
-    return 'Loading cross-origin content in new page'
+    return ['Loading cross-origin content in new page', 'Will not preload a cross-origin URL']
   }
 
   // Unpoly may have been booted without suppport for history.pushState.
@@ -59,7 +63,7 @@ function newPageReason(options: URLRenderOptions): string | undefined {
   // In this case we make a full page load in hopes to reboot with
   // pushState support. We don't need to when we would not change the browser URL anyway.
   if (options.history && !canPushState() && isHistoryEnabled('location')) {
-    return 'Loading content in new page to restore history support'
+    return ['Loading content in new page to restore history support', 'Will not preload a history change without pushState support']
   }
 }
 

@@ -668,6 +668,20 @@ extendDescribe('up.link', function() {
           expect(jasmine.Ajax.requests.count()).toBe(0)
         })
 
+        it('never preloads a link to the same host with another protocol', async function() {
+          const loadPage = up.network.loadPage.mock()
+          const otherProtocol = (location.protocol === 'https:') ? 'http:' : 'https:'
+          const [link] = htmlFixtureList(`<a href="${otherProtocol}//${location.host}/path" up-preload up-target=".target">label</a>`)
+          up.hello(link)
+
+          Trigger.hoverSequence(link)
+
+          await wait(20)
+
+          expect(loadPage).not.toHaveBeenCalled()
+          expect(jasmine.Ajax.requests.count()).toBe(0)
+        })
+
         it('never preloads a link with [download] (which opens a save-as-dialog)', async function() {
           const link = helloFixture('a[href="/path"][up-target=".target"][up-preload][download]')
 

@@ -331,6 +331,8 @@ with pages the user is likely to click or that should be
   When [caching is disabled](/learn/caching#disabling-globally), no request is made and the promise fulfills right away.
 
   When the link cannot be preloaded, the promise rejects with an error.
+  This happens for a link with an unsafe method, or when following the link would make
+  a full page load, e.g. for a cross-origin URL. A preload never changes the page.
 @stable
 
 -----
