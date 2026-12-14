@@ -1,5 +1,5 @@
-Unreleased
-----------
+3.16.0
+------
 
 - Unpoly is now about 10% smaller. [`unpoly.min.js`](/learn/install) weighs 54.7 KB (minified and gzipped), down from 61.0 KB. If your bundler minifies `unpoly.js` itself, you save a similar amount.
 - The npm package now contains source maps for the unminified scripts and stylesheets, like `unpoly.js` and `unpoly.css`. Your browser's developer tools can now show Unpoly's original source code when you debug. The npm package is about 30% larger to download, but the files your app loads don't get bigger.

@@ -1,6 +1,6 @@
 {
   "name": "unpoly",
-  "version": "3.15.0",
+  "version": "3.16.0-rc1",
   "description": "Build a complete frontend in HTML",
   "main": "unpoly.js",
   "types": "unpoly.d.ts",
