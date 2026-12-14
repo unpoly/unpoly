@@ -164,6 +164,76 @@ extendDescribe('up.fragment', function() {
             expect('up-modal .target').toHaveText('verified text')
           })
 
+          it('does not close an overlay that was opened while the revalidation request was loading', async function() {
+            up.render('.target', { url: '/cached-path', cache: true, revalidate: true, peel: true })
+            await wait()
+
+            expect('.target').toHaveText('cached text')
+            expect(up.network.isBusy()).toBe(true)
+
+            // In an app the overlay would abort a revalidation inside the main element, so we test a revalidation that survives
+            up.layer.open({ content: 'overlay content', abort: false })
+            await wait()
+
+            expect(up.layer.current).toBeOverlay()
+
+            jasmine.respondWithSelector('.target', { text: 'verified text' })
+            await wait()
+
+            expect('.target').toHaveText('verified text')
+            expect(up.layer.current).toBeOverlay()
+          })
+
+          it('does not close an overlay that was opened while the revalidation request was loading, when the revalidation response is skipped', async function() {
+            const loadedListener = jasmine.createSpy('up:fragment:loaded listener')
+
+            up.render('.target', { url: '/cached-path', cache: true, revalidate: true, peel: true })
+            await wait()
+
+            expect('.target').toHaveText('cached text')
+            expect(up.network.isBusy()).toBe(true)
+
+            // In an app the overlay would abort a revalidation inside the main element, so we test a revalidation that survives
+            up.layer.open({ content: 'overlay content', abort: false })
+            await wait()
+
+            expect(up.layer.current).toBeOverlay()
+
+            up.on('up:fragment:loaded', loadedListener)
+            // The same text as the expired response, so up.fragment.config.skipResponse skips it
+            jasmine.respondWithSelector('.target', { text: 'cached text' })
+            await wait()
+
+            expect(loadedListener).not.toHaveBeenCalled()
+            expect(up.network.isBusy()).toBe(false)
+            expect('.target').toHaveText('cached text')
+            expect(up.layer.current).toBeOverlay()
+          })
+
+          it('does not close an overlay that was opened while the revalidation request was loading, when the revalidation response has an error code', async function() {
+            fixture('.fail-target', { text: 'old failure text' })
+
+            // { navigate: true } defaults to { peel: 'dismiss' }, which the failure options would otherwise inherit
+            up.render({ target: '.target', failTarget: '.fail-target', url: '/cached-path', cache: true, revalidate: true, navigate: true })
+            await wait()
+
+            expect('.target').toHaveText('cached text')
+            expect(up.network.isBusy()).toBe(true)
+
+            // In an app the overlay would abort a revalidation inside the main element, so we test a revalidation that survives
+            up.layer.open({ content: 'overlay content', abort: false })
+            await wait()
+
+            expect(up.layer.current).toBeOverlay()
+
+            jasmine.respondWithSelector('.fail-target', { text: 'new failure text', status: 500 })
+            await wait()
+
+            expect(up.network.isBusy()).toBe(false)
+            expect('.fail-target').toHaveText('new failure text')
+            expect(up.layer.current).toBeOverlay()
+          })
+
           it('reloads multiple targets', async function() {
             fixture('#foo', { text: 'initial foo' })
             fixture('#bar', { text: 'initial bar' })

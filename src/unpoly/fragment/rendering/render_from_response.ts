@@ -115,6 +115,10 @@ async function revalidate(
       feedback: originalRenderOptions.feedback, // we do want to keep { feedback } for .up-revalidating
       preferOldElements: renderResult.fragments, // ensure we match the same fragments when initial render pass matched around { origin } and { origin } has been detached
       layer: renderResult.layer, // if the original render opened a layer, we now update it
+      // The initial render pass has already peeled. Any overlay that is open now was opened afterwards,
+      // usually by the user, so we don't close it. Failure options don't inherit { peel }, so we set both.
+      peel: false,
+      failPeel: false,
       onFinished: null, // the earlier onFinished handler will already be honored by the up.RenderJob that called us
       expiredResponse: response, // flag will be forwarded to up:fragment:loaded
       preview: revalidatePreview(originalRenderOptions),

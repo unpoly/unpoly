@@ -346,6 +346,22 @@ extendDescribe('up.layer', function() {
 
       describe('with { content } option', function() {
 
+        it('aborts a pending request targeting the main element in the current layer', async function() {
+          up.fragment.config.mainTargets.unshift('.root-element')
+          fixture('.root-element')
+          fixture('.other-element')
+
+          const mainRenderJob = up.navigate('.root-element', { url: '/path1' })
+          const otherRenderJob = up.render('.other-element', { url: '/path2' })
+          await wait()
+
+          up.layer.open({ content: 'overlay content' })
+
+          await expectAsync(mainRenderJob).toBeRejectedWith(jasmine.any(up.Aborted))
+          await expectAsync(otherRenderJob).toBePending()
+          expect(up.layer.current).toBeOverlay()
+        })
+
         it('opens a new overlay from the given inner HTML string, constructing a container matching the { target }', async function() {
           await up.layer.open({
             target: '.element',
