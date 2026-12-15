@@ -187,7 +187,7 @@ up.migrate.resolveOrigin = function(target, { origin }: { origin?: Element & Pic
       if (origin) {
         return up.fragment.toTarget(origin)
       } else {
-        return up.internal.fail('Missing { origin } element to resolve "%s" reference (found in %s)', variant, target)
+        return up.fail('Missing { origin } element to resolve "%s" reference (found in %s)', variant, target)
       }
     } else {
       // Skip over quoted attribute selector values, which may contain an ampersand

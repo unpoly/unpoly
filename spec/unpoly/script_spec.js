@@ -623,7 +623,7 @@ describe('up.script', function() {
         const warnArgs = [jasmine.stringContaining("A 'strict-dynamic' CSP allows arbitrary <script> elements in new fragments")]
 
         function itWarnsFor(cspName) {
-          const cspString = CSP_PRESETS[cspName] ?? up.internal.fail('Unknown CSP preset' + cspName)
+          const cspString = CSP_PRESETS[cspName] ?? up.fail('Unknown CSP preset' + cspName)
 
           it(`warns with a ${cspName} CSP`, function() {
             let cspInfo = up.internal.CSPInfo.fromHeader(cspString)
@@ -633,7 +633,7 @@ describe('up.script', function() {
         }
 
         function itDoesNotWarnFor(cspName) {
-          const cspString = CSP_PRESETS[cspName] ?? up.internal.fail('Unknown CSP preset' + cspName)
+          const cspString = CSP_PRESETS[cspName] ?? up.fail('Unknown CSP preset' + cspName)
 
           it(`does not warn with a ${cspName} CSP`, function() {
             let cspInfo = up.internal.CSPInfo.fromHeader(cspString)
@@ -701,7 +701,7 @@ describe('up.script', function() {
         const warnArgs = [jasmine.stringContaining("An 'unsafe-eval' CSP allows arbitrary [up-on...] callbacks")]
 
         function itWarnsFor(cspName) {
-          const cspString = CSP_PRESETS[cspName] ?? up.internal.fail('Unknown CSP preset' + cspName)
+          const cspString = CSP_PRESETS[cspName] ?? up.fail('Unknown CSP preset' + cspName)
 
           it(`warns with a ${cspName} CSP`, function() {
             let cspInfo = up.internal.CSPInfo.fromHeader(cspString)
@@ -711,7 +711,7 @@ describe('up.script', function() {
         }
 
         function itDoesNotWarnFor(cspName) {
-          const cspString = CSP_PRESETS[cspName] ?? up.internal.fail('Unknown CSP preset' + cspName)
+          const cspString = CSP_PRESETS[cspName] ?? up.fail('Unknown CSP preset' + cspName)
 
           it(`does not warn with a ${cspName} CSP`, function() {
             let cspInfo = up.internal.CSPInfo.fromHeader(cspString)

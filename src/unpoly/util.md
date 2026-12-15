@@ -130,8 +130,23 @@ parsed.hash // result: ''
 
 # up.util.normalizeMethod()
 
+Returns the given HTTP method in uppercase.
+
+A missing method becomes `'GET'`, like for a link or form without a method.
+
+### Example
+
+```js
+up.util.normalizeMethod('post') // result: 'POST'
+up.util.normalizeMethod(undefined) // result: 'GET'
+```
+
 @function up.util.normalizeMethod
-@internal
+@param {string|undefined|null} method
+  The method to normalize, like `'post'`.
+@return {string}
+  The method in uppercase.
+@stable
 
 -----
 

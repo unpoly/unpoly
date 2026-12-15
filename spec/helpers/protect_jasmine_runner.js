@@ -4,7 +4,7 @@ const $ = jQuery
 
 function fail(...args) {
   if (!jasmine.resetting) {
-    up.internal.fail(...args)
+    up.fail(...args)
   }
 }
 

@@ -1184,5 +1184,6 @@ export const api = {
     wrapList,
     parseRelaxedJSON,
     parseNumber,
+    normalizeMethod,
   },
 }

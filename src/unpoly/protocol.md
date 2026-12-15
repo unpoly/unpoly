@@ -1043,6 +1043,8 @@ Configures strings used in the optional [server protocol](/api/up.protocol).
     The parameter name can be configured as a string or as function that returns the parameter name.
     If no name is set, no token will be sent.
 
+    To read the current name, call `up.protocol.csrfParam()`.
+
     Defaults to the `content` attribute of a `<meta>` tag named `csrf-param`:
 
     ```html
@@ -1092,6 +1094,36 @@ Configures strings used in the optional [server protocol](/api/up.protocol).
     @experimental
 
 @stable
+
+-----
+
+# up.protocol.csrfParam()
+
+Returns the name of the form parameter that carries the [CSRF token](https://en.wikipedia.org/wiki/Cross-site_request_forgery#Synchronizer_token_pattern)
+when the browser submits a form without Unpoly.
+
+For its own requests Unpoly sends the token as an [HTTP header](/api/up.protocol.config#config.csrfHeader) instead.
+
+The name is read from `up.protocol.config.csrfParam` on every call. By default this is the `content` attribute of a `<meta name="csrf-param">` tag.
+
+## Example
+
+When you build a form that the browser submits, add the token as a hidden field:
+
+```js
+let param = up.protocol.csrfParam() // mark: up.protocol.csrfParam()
+let token = up.protocol.csrfToken()
+if (param && token) up.element.affix(form, 'input[type=hidden]', { name: param, value: token })
+
+form.submit()
+```
+
+Only send the token to your own origin, never to a third-party URL.
+
+@function up.protocol.csrfParam
+@return {string|undefined}
+  The parameter name, or `undefined` if no name is configured.
+@experimental
 
 -----
 

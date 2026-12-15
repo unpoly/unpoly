@@ -6,7 +6,7 @@ beforeEach(function() {
     toHaveRequestMethod(util, customEqualityTesters) {
       return {
         compare(request, expectedMethod) {
-          expectedMethod = up.internal.normalizeMethod(expectedMethod)
+          expectedMethod = up.util.normalizeMethod(expectedMethod)
 
           let wrappedMethod, wrappedMethodMatches
           const realMethodMatches = (request.method === expectedMethod)

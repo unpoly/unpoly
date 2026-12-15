@@ -2,6 +2,21 @@ const u = up.util
 
 describe('up.error', function() {
 
+  describe('up.fail()', function() {
+
+    it('throws an up.Error with the given message', function() {
+      expect(() => up.fail('Division by zero')).toThrowMatching((error) =>
+        error instanceof up.Error && error.message === 'Division by zero'
+      )
+    })
+
+    it('replaces substitution marks in the message with the arguments that follow it', function() {
+      expect(() => up.fail('Expected %s, got %o', 'foo', 'bar')).toThrowMatching((error) =>
+        error.message === 'Expected foo, got "bar"'
+      )
+    })
+  })
+
   describe('up.error.muteUncriticalRejection()', function() {
 
     it('does not mute a fulfilled promise', async function() {

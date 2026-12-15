@@ -30,7 +30,7 @@ describe('up.protocol', function() {
     })
   })
 
-  describe('up.internal.csrfParam()', function() {
+  describe('up.protocol.csrfParam()', function() {
 
     afterEach(function() {
       this.$meta?.remove()
@@ -38,17 +38,22 @@ describe('up.protocol', function() {
 
     it('returns the [content] of a <meta name="csrf-param"> by default', function() {
       this.$meta = $('<meta name="csrf-param" content="param-from-meta">').appendTo('head')
-      expect(up.internal.csrfParam()).toEqual('param-from-meta')
+      expect(up.protocol.csrfParam()).toEqual('param-from-meta')
     })
 
     it('returns a configured parameter name', function() {
       up.protocol.config.csrfParam = 'configured-param'
-      expect(up.internal.csrfParam()).toEqual('configured-param')
+      expect(up.protocol.csrfParam()).toEqual('configured-param')
     })
 
     it('allows to configure a function that returns the parameter name', function() {
       up.protocol.config.csrfParam = () => 'configured-param'
-      expect(up.internal.csrfParam()).toEqual('configured-param')
+      expect(up.protocol.csrfParam()).toEqual('configured-param')
+    })
+
+    it('returns undefined if no parameter name is configured', function() {
+      expect(document.querySelector('meta[name="csrf-param"]')).toBeMissing()
+      expect(up.protocol.csrfParam()).toBeUndefined()
     })
   })
 

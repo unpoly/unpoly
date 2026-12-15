@@ -18,25 +18,33 @@ or a target selector that could not be matched (`up.CannotMatch`).
 
 # up.fail()
 
-Throws a [JavaScript error](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Error)
-with the given message.
+Throws an `up.Error` with the given message.
 
-The message may contain [substitution marks](https://developer.mozilla.org/en-US/docs/Web/API/console#Using_string_substitutions).
+The message may contain [substitution marks](https://developer.mozilla.org/en-US/docs/Web/API/console#using_string_substitutions)
+like `%s` or `%o`. Like in `console.log()`, they are replaced with the arguments that follow the message.
 
-### Examples
+## Example
 
-    up.fail('Division by zero')
-    up.fail('Unexpected result %o', result)
+```js
+up.fail('Division by zero')
+up.fail('Unexpected result %o', result)
+```
+
+Because `up.fail()` never returns, it can end an expression:
+
+```js
+let form = up.form.get(element) || up.fail('No form for %o', element) // mark: up.fail('No form for %o', element)
+```
 
 @function up.fail
 @param {string} message
   A message with details about the error.
 
-  The message can contain [substitution marks](https://developer.mozilla.org/en-US/docs/Web/API/console#Using_string_substitutions)
+  The message can contain [substitution marks](https://developer.mozilla.org/en-US/docs/Web/API/console#using_string_substitutions)
   like `%s` or `%o`.
-@param {Array<string>} vars...
-  A list of variables to replace any substitution marks in the error message.
-@internal
+@param {Array} ...vars
+  Values that replace the substitution marks in the message.
+@stable
 
 -----
 

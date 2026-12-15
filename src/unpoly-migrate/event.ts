@@ -65,7 +65,7 @@ up.$off = function(...definitionArgs) {
   let nativeCallback = $callback.upNativeCallback
 
   if (!nativeCallback) {
-    up.internal.fail('The callback passed to up.$off() was never registered with up.$on()')
+    up.fail('The callback passed to up.$off() was never registered with up.$on()')
   }
 
   return (up.off as AnyFunction)(...definitionArgs, nativeCallback)

@@ -58,4 +58,5 @@ export const api = {
   error: {
     muteUncriticalRejection,
   },
+  fail,
 }

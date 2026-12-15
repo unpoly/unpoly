@@ -640,6 +640,20 @@ describe('up.util', () => {
       })
     })
 
+    describe('up.util.normalizeMethod()', function() {
+
+      it('returns the given method in uppercase', function() {
+        expect(up.util.normalizeMethod('post')).toBe('POST')
+        expect(up.util.normalizeMethod('PATCH')).toBe('PATCH')
+      })
+
+      it("returns 'GET' for a missing method", function() {
+        expect(up.util.normalizeMethod(undefined)).toBe('GET')
+        expect(up.util.normalizeMethod(null)).toBe('GET')
+        expect(up.util.normalizeMethod('')).toBe('GET')
+      })
+    })
+
     describe('up.util.parseURL', function() {
 
       it('parses a full URL', function() {

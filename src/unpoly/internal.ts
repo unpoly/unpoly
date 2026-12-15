@@ -14,7 +14,7 @@ import {
   assert, camelToKebabCase, cleaner, containsAll, evalAutoOption, expressionOutline,
   extractCallback, extractOptions, FIFOCache, getComplexTokens, getSimpleTokens, isCrossOrigin,
   isElementLike, isFormData, isOptions, isRegExp, kebabToCamelCase, maskPattern, matchURLs,
-  memoize, memoizeMethod, mergeDefined, newDeferred, newOptions, normalizeMethod, objectContains,
+  memoize, memoizeMethod, mergeDefined, newDeferred, newOptions, objectContains,
   parseArgs, parseScalarJSONPairs, parseString, Rect, renameKey, sequence, spanObject, sprintf,
   unresolvablePromise, UpURLPattern, withRenamedKeys, wrapValue,
 } from './util.js'
@@ -28,7 +28,7 @@ import {
 import { OptionsParser } from './element/options_parser.js'
 import { Config, newConfig } from './util/config.js'
 import { assertConfirmed, popCookie, submitForm } from './browser.js'
-import { fail, guard, guardFn, NotImplemented } from './error.js'
+import { guard, guardFn, NotImplemented } from './error.js'
 import { assertEmitted, isSyntheticClick, parseEmitArgs, UpEventListener } from './event.js'
 import {
   disableContainerTemp, findGroupSolution, getGroupSelectors, readFieldDisabled,
@@ -49,7 +49,7 @@ import { printToError, printToStandard, printToWarn } from './log.js'
 import { mockable } from './mockable.js'
 import { isNone, MotionController, swapElementsDirectly } from './motion.js'
 import { queue } from './network.js'
-import { csrfParam, headerize, initialRequestMethod } from './protocol.js'
+import { headerize, initialRequestMethod } from './protocol.js'
 import {
   adoptDetachedHeadAsset, adoptNewFragment, adoptRenderOptionsFromHeader, clean, CSPInfo, cspNonce,
   findAssets, NonceableCallback, parseCallback, warnOfUnsafeCSP,
@@ -84,7 +84,6 @@ export const api = {
     mergeDefined,
     newDeferred,
     newOptions,
-    normalizeMethod,
     objectContains,
     parseArgs,
     parseScalarJSONPairs,
@@ -97,7 +96,6 @@ export const api = {
     withRenamedKeys,
     wrapValue,
 
-    fail,
     guard,
     guardFn,
 
@@ -143,7 +141,6 @@ export const api = {
     isSyntheticClick,
     parseEmitArgs,
 
-    csrfParam,
     headerize,
     initialRequestMethod,
 
