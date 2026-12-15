@@ -2,7 +2,7 @@
 ------
 
 - Unpoly is now about 10% smaller. [`unpoly.min.js`](/learn/install) weighs 54.7 KB (minified and gzipped), down from 61.0 KB. If your bundler minifies `unpoly.js` itself, you save a similar amount.
-- The npm package now contains source maps for the unminified scripts and stylesheets, like `unpoly.js` and `unpoly.css`. Your browser's developer tools can now show Unpoly's original source code when you debug. The npm package is about 30% larger to download, but the files your app loads don't get bigger.
+- The unminified scripts and stylesheets, like `unpoly.js` and `unpoly.css`, now link their source maps, which point to Unpoly's original source code. Your browser's developer tools can now show that source when you debug.
 - The npm package now contains an empty `.d.ts` file beside each script, so TypeScript apps that compile JavaScript (`allowJs`) can import Unpoly. The files declare no types yet. Type definitions will follow in a later release.
 - Fix a bug where [`[up-confirm="false"]`](/api/up-follow#up-confirm) and `[data-confirm="false"]` showed a confirmation dialog with the text "false". Rails renders `data: { confirm: false }` this way. These values now mean that no confirmation is needed.
 - Fix a bug where [`up.element.affix()`](/api/up.element.affix) and [`up.element.createFromSelector()`](/api/up.element.createFromSelector) threw an error when a quoted attribute value contained a `]` character, like in `input[name="user[email]"]`.
@@ -34,11 +34,12 @@
 - The error classes that Unpoly throws, like [`up.Aborted`](/api/up.Aborted), [`up.CannotMatch`](/api/up.CannotMatch) or [`up.Offline`](/api/up.Offline), are now documented on the [`up.error`](/api/up.error) page.
 - ⚠️ Undocumented functions and classes are no longer available on `window.up`. Your app should only use the API documented in the [API reference](/api). Code that calls an undocumented function now throws a `TypeError`. If your app used one of these functions, here is what to use instead:
   - These functions are now public API: [`up.error.muteUncriticalRejection()`](/api/up.error.muteUncriticalRejection), [`up.event.isModified()`](/api/up.event.isModified), [`up.form.watchOptions()`](/api/up.form.watchOptions), [`up.form.validateOptions()`](/api/up.form.validateOptions), [`up.radio.pollOptions()`](/api/up.radio.pollOptions), [`up.form.get()`](/api/up.form.get), [`up.element.setMissingAttrs()`](/api/up.element.setMissingAttrs) and [`up.protocol.csrfToken()`](/api/up.protocol.csrfToken).
-  - Instead of `up.util.newDeferred()`, use the browser's [`Promise.withResolvers()`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/withResolvers).
+  - Instead of `up.util.newDeferred()`, use the browser's [`Promise.withResolvers()`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/withResolvers). It returns `{ promise, resolve, reject }`: await its `promise` property instead of the deferred.
   - Instead of `up.form.fieldSelector()`, use [`up.form.isField(element)`](/api/up.form.isField) to check an element, or [`up.form.fields(root)`](/api/up.form.fields) to find the fields within an element.
   - Instead of `up.element.setMissingAttr(element, name, value)`, use [`up.element.setMissingAttrs(element, { [name]: value })`](/api/up.element.setMissingAttrs).
   - Instead of `up.viewport.rootWidth()`, use `document.documentElement.clientWidth`.
   - Instead of `up.element.insertBefore(existing, newNode)`, use the browser's [`existing.before(newNode)`](https://developer.mozilla.org/en-US/docs/Web/API/Element/before).
+  - Instead of `up.protocol.csrfHeader()`, read [`up.protocol.config.csrfHeader`](/api/up.protocol.config#config.csrfHeader).
 
 
 3.15.0
