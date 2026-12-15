@@ -43,6 +43,30 @@ function run(command, optional = false) {
   }
 }
 
+// npm logins expire quickly. Check ours before we build and push the tag, so an expired login
+// can't fail the release at its very last step (npm then answers with a misleading E404).
+function checkNpmLogin() {
+  let user = npmUser()
+  if (!user) {
+    console.log(colors.yellow("Your npm login has expired or is missing. Log in to continue:"))
+    run('npm login')
+    user = npmUser()
+    if (!user) {
+      throw new Error("Still not logged into npm (`npm whoami` fails)")
+    }
+  }
+  console.log(`Publishing to npm as ${colors.bold(user)}.`)
+  console.log()
+}
+
+function npmUser() {
+  try {
+    return execSync('npm whoami', { stdio: ['ignore', 'pipe', 'ignore'], encoding: 'utf-8' }).trim()
+  } catch {
+    return null
+  }
+}
+
 function gitTag() {
   return 'v' + getVersion()
 }
@@ -113,7 +137,6 @@ async function confirmRelease() {
   if (!isPreRelease()) {
     console.log("- Publish a pre-release (e.g. 3.13.0-rc1) and upgrade at least one real app to it")
   }
-  console.log("- Make sure you're logged into npm")
   console.log()
   console.log("Continuing will make a fresh build and publish a new version to npm.")
   console.log()
@@ -173,6 +196,7 @@ function paths() {
 
 async function processRelease() {
   checkChangelog()
+  checkNpmLogin()
   await stopDevEnv()
   await clean()
   await build()

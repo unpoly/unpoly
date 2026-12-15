@@ -19,7 +19,8 @@ to undocumented behavior get no marker.
 bin/release
 ```
 
-It cleans and rebuilds `dist/`, shows you what is about to be published and asks for
+It first checks that you're logged into npm, and runs `npm login` if your login has expired.
+Then it cleans and rebuilds `dist/`, shows you what is about to be published and asks for
 confirmation, pushes the `v<version>` tag, and publishes to npm. A version containing `rc`, `beta`,
 `pre` or `alpha` is published under the npm tag `next` instead of `latest`, so it never
 reaches users who just run `npm install unpoly`.
