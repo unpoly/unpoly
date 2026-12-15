@@ -671,6 +671,46 @@ describe('OverlayWithTether', function() {
       expect(popup.element.getBoundingClientRect().left).toBeAround(opener.getBoundingClientRect().left, 1)
     })
 
+    it('does not call destructors within the overlay when the <body> is swapped, but its anchor is kept', async function() {
+      const destructor = jasmine.createSpy('destructor for <overlay-child>')
+      up.compiler('overlay-child', (_element) => destructor)
+      const [opener] = htmlFixtureList('<a href="#" id="opener" up-keep>opener</a>')
+      await up.layer.open({ origin: opener, mode: 'popup', content: '<overlay-child></overlay-child>', animation: false })
+
+      // Need to pass { peel: false } since peeling would close the layer
+      await up.render('body', { document: '<body><a href="#" id="opener" up-keep>opener</a></body>', layer: 'root', peel: false })
+
+      expect(up.layer.count).toBe(2)
+      expect(destructor).not.toHaveBeenCalled()
+
+      // Test that destructors *are* called when we close the overlay.
+      await up.layer.dismiss(null, { animation: false })
+
+      expect(destructor).toHaveBeenCalled()
+    })
+
+    it('does not call destructors within the overlay when its [up-overlays] parent is replaced', async function() {
+      const destructor = jasmine.createSpy('destructor for <overlay-child>')
+      up.compiler('overlay-child', (_element) => destructor)
+      const [opener] = htmlFixtureList(`
+        <a href="#">opener</a>
+        <div id="wrapper">
+          <div up-overlays></div>
+        </div>
+      `)
+      await up.layer.open({ origin: opener, mode: 'popup', content: '<overlay-child></overlay-child>', animation: false })
+
+      await up.render('#wrapper', { document: '<div id="wrapper"><div up-overlays></div></div>', layer: 'root', peel: false })
+
+      expect(up.layer.count).toBe(2)
+      expect(destructor).not.toHaveBeenCalled()
+
+      // Test that destructors *are* called when we close the overlay.
+      await up.layer.dismiss(null, { animation: false })
+
+      expect(destructor).toHaveBeenCalled()
+    })
+
     it('keeps a popup opened from a modal in that modal when the <body> is swapped', async function() {
       const modal = await up.layer.open({ mode: 'modal', content: '<a href="#" id="opener">opener</a>', animation: false })
       const popup = await up.layer.open({ origin: modal.getFirstSwappableElement(), mode: 'popup', animation: false })
