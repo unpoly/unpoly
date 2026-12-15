@@ -11,7 +11,7 @@ import { printUserEvent } from '../log.js'
 import { animate, isNone, type AnimationFunction, type AnimationValue } from '../motion.js'
 import type { UpResponse } from '../network.js'
 import { readData } from '../script.js'
-import { bodyShifter } from '../viewport.js'
+import { lockScroll } from '../viewport.js'
 import type * as t from './types.js'
 import { Layer } from './layer.js'
 import { closeLayer } from './close_layer.js'
@@ -509,6 +509,8 @@ export abstract class Overlay extends Layer {
 
 class OverlayWithViewport extends Overlay {
 
+  declare _unlockScroll: u.UndoFunction
+
   // For stubbing in tests
   static getParentElement(): HTMLElement {
     // Always make a fresh lookup of the <body>, since the <body>
@@ -517,7 +519,7 @@ class OverlayWithViewport extends Overlay {
   }
 
   createElements(): void {
-    bodyShifter.raiseStack()
+    this._unlockScroll = lockScroll()
     this.createElement((this.constructor as typeof OverlayWithViewport).getParentElement())
     if (this.backdrop) { this.createBackdropElement(this.element) }
     this.createViewportElement(this.element)
@@ -527,7 +529,7 @@ class OverlayWithViewport extends Overlay {
   }
 
   onElementsRemoved(): void {
-    bodyShifter.lowerStack()
+    this._unlockScroll()
   }
 
   sync(): void {

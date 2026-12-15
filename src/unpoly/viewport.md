@@ -90,6 +90,47 @@ Configures defaults for scrolling.
 
 -----
 
+# up.viewport.lockScroll()
+
+Hides the page's scrollbar and stops the page from scrolling, until you release the lock.
+
+Unpoly locks scrolling while a modal, drawer or cover [overlay](/api/up.layer) is open. Call `up.viewport.lockScroll()` when you open a dialog that isn't an Unpoly overlay, so the page behind your dialog stays still.
+
+Without its scrollbar the page gets wider. To keep the layout from jumping, Unpoly pads the `<body>` by the scrollbar width and moves elements matching `up.viewport.config.anchoredRightSelectors` to the left. You can adjust these styles with the `.up-scrollbar-away` class.
+
+## Releasing the lock
+
+`up.viewport.lockScroll()` returns a function that releases the lock. Calling that function a second time does nothing.
+
+Each call adds a lock. The page only scrolls again when all locks are released, including the locks held by open overlays.
+
+## Example
+
+A React component can lock scrolling while it is mounted. Because the returned function releases the lock, the effect can return it as its cleanup:
+
+```js
+function Dialog({ children }) {
+  useEffect(() => up.viewport.lockScroll(), [])
+  return <div role="dialog">{children}</div>
+}
+```
+
+With a native `<dialog>` element, release the lock when the dialog closes:
+
+```js
+let dialog = document.querySelector('dialog')
+dialog.showModal()
+let unlock = up.viewport.lockScroll()
+dialog.addEventListener('close', unlock, { once: true })
+```
+
+@function up.viewport.lockScroll
+@return {Function()}
+  A function that releases this lock.
+@experimental
+
+-----
+
 # up.reveal()
 
 Scrolls the given element's viewport so the first rows of the
@@ -664,7 +705,8 @@ By adding an `up-anchored="right"` attribute to the element, we can prevent the
 # .up-scrollbar-away
 
 This class is assigned to the `<body>` and [right-anchored](/api/up-anchored-right)
-elements while an [overlay](/api/up.layer) with a scrolling viewport is open.
+elements while an [overlay](/api/up.layer) with a scrolling viewport is open,
+or while [scrolling is locked](/api/up.viewport.lockScroll).
 
 @learn-ref overlays
 

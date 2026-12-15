@@ -1148,6 +1148,100 @@ describe('up.viewport', function() {
       })
     })
 
+    describe('up.viewport.lockScroll()', function() {
+
+      beforeEach(function() {
+        // A fixed width lets us assert the shift in browsers with overlay scrollbars, too.
+        up.internal.rootScrollbarWidth.mock().and.returnValue(25)
+        htmlFixtureList('<div style="height: 10000px"></div>')
+      })
+
+      it('hides the document scrollbar and pads the <body> by the scrollbar width', function() {
+        fixtureStyle('body { padding-right: 40px }')
+        expect(document).toHaveVerticalScrollbar()
+
+        up.viewport.lockScroll()
+
+        expect(document).not.toHaveVerticalScrollbar()
+        expect(document.body).toHaveClass('up-scrollbar-away')
+        expect(document.body).toHaveComputedStyle({ 'padding-right': '65px' })
+      })
+
+      it('shifts right-anchored elements by the scrollbar width', function() {
+        const [anchored] = htmlFixtureList('<div up-anchored="right" style="position: fixed; top: 0; right: 70px"></div>')
+        up.hello(anchored)
+
+        up.viewport.lockScroll()
+
+        expect(anchored).toHaveClass('up-scrollbar-away')
+        expect(anchored).toHaveComputedStyle({ right: '95px' })
+      })
+
+      it('returns a function that restores the scrollbar and styles', function() {
+        fixtureStyle('body { padding-right: 40px }')
+
+        const unlock = up.viewport.lockScroll()
+        unlock()
+
+        expect(document).toHaveVerticalScrollbar()
+        expect(document.body).not.toHaveClass('up-scrollbar-away')
+        expect(document.body).toHaveComputedStyle({ 'padding-right': '40px' })
+      })
+
+      it('keeps the page locked until every lock is released', function() {
+        const unlock1 = up.viewport.lockScroll()
+        const unlock2 = up.viewport.lockScroll()
+
+        unlock1()
+        expect(document).not.toHaveVerticalScrollbar()
+
+        unlock2()
+        expect(document).toHaveVerticalScrollbar()
+      })
+
+      it('does nothing when the returned function is called a second time', function() {
+        const unlock1 = up.viewport.lockScroll()
+        const unlock2 = up.viewport.lockScroll()
+
+        unlock1()
+        unlock1()
+        expect(document).not.toHaveVerticalScrollbar()
+
+        unlock2()
+        expect(document).toHaveVerticalScrollbar()
+      })
+
+      it('keeps the page locked when an overlay opens and closes while a lock is held', async function() {
+        up.motion.config.enabled = false
+        const unlock = up.viewport.lockScroll()
+
+        up.layer.open({ mode: 'modal', content: 'modal content' })
+        expect(up.layer.count).toBe(2)
+
+        await up.layer.dismiss()
+        expect(up.layer.count).toBe(1)
+        expect(document).not.toHaveVerticalScrollbar()
+
+        unlock()
+        expect(document).toHaveVerticalScrollbar()
+      })
+
+      it('keeps the page locked while an overlay is open, after the lock was released', async function() {
+        up.motion.config.enabled = false
+        const unlock = up.viewport.lockScroll()
+
+        up.layer.open({ mode: 'modal', content: 'modal content' })
+        expect(up.layer.count).toBe(2)
+
+        unlock()
+        expect(document).not.toHaveVerticalScrollbar()
+
+        await up.layer.dismiss()
+        expect(up.layer.count).toBe(1)
+        expect(document).toHaveVerticalScrollbar()
+      })
+    })
+
     describe('up.internal.absolutize()', function() {
 
       afterEach(function() {

@@ -48,6 +48,12 @@ export const viewportConfig = newConfig('up.viewport.config', (): t.ViewportConf
 
 export const bodyShifter = new BodyShifter()
 
+export function lockScroll(): u.UndoFunction {
+  bodyShifter.raiseStack()
+  // Memoize so a second call does not release another caller's lock.
+  return u.memoize(() => bodyShifter.lowerStack())
+}
+
 
 export const reveal = mockable(function(elementOrSelector: e.ElementOrSelector, options?: t.RevealOptions): true | Promise<void> {
   // copy options, since we will mutate it below (options.layer = ...).
@@ -431,6 +437,7 @@ export const api = {
     saveFocus,
     restoreFocus,
     focus: doFocus,
+    lockScroll,
   },
   focus: doFocus,
   reveal,
