@@ -1,9 +1,8 @@
 import * as u from '../util.js'
 import * as e from '../element.js'
 import { fail } from '../error.js'
-import { off, on } from '../event.js'
+import { on, type UnbindFunction } from '../event.js'
 import { isAlive } from '../fragment.js'
-import { closestViewport } from '../viewport.js'
 
 // Where a popup sits relative to its anchor (`position`), and how it lines up with the anchor (`align`).
 interface TetherOptions {
@@ -17,11 +16,9 @@ export class Tether {
   declare _align: string
   declare _position: string
   declare _alignAxis: 'horizontal' | 'vertical'
-  declare _viewport: HTMLElement
-  declare parent: HTMLElement
-  declare _syncOnScroll: boolean
   declare _element: HTMLElement
-  declare _syncTimer: number | undefined
+  declare _unbind?: UnbindFunction
+  declare _syncFrame?: number
   declare offsetLeft: number
   declare offsetTop: number
 
@@ -31,43 +28,42 @@ export class Tether {
     this._position = options.position
 
     this._alignAxis = (this._position === 'top') || (this._position === 'bottom') ? 'horizontal' : 'vertical'
-
-    this._viewport = closestViewport(this._anchor)
-    // The document viewport is <html> on some browsers, and we cannot attach children to that.
-    this.parent = this._viewport === e.getRoot() ? document.body : this._viewport
-
-    // If the offsetParent is within the viewport (or is the viewport) we can simply
-    // `position: absolute` and it will move as the viewport scrolls, without JavaScript.
-    // If not however, we have no choice but to move it on every scroll event.
-    this._syncOnScroll = !this._viewport.contains(this._anchor.offsetParent)
   }
 
   start(element: HTMLElement): void {
     this._element = element
+    // The element is positioned absolutely, so it moves along when the document or the overlay viewport
+    // containing it scrolls. We only need to sync when something else moves the anchor.
     this._element.style.position = 'absolute'
     this._setOffset(0, 0)
     this.sync()
-    this._changeEventSubscription(on)
+    this._unbind = u.sequence(
+      // The callback takes the event, or up.on() would read [up-data] from the window.
+      on(window, 'resize', (_event) => this._scheduleSync()),
+      // Scroll events don't bubble, but a capturing listener on the document sees them all.
+      // We sync when the document or an element around the anchor scrolls.
+      on(document, 'scroll', { capture: true, passive: true }, (event) => {
+        if ((event.target as Node).contains(this._anchor)) this._scheduleSync()
+      }),
+    )
   }
 
   stop(): void {
-    this._changeEventSubscription(off)
-  }
-
-  _changeEventSubscription(fn: typeof off): void {
-    let doScheduleSync = this._scheduleSync.bind(this)
-    fn(window, 'resize', doScheduleSync)
-    if (this._syncOnScroll) { fn(this._viewport, 'scroll', doScheduleSync) }
+    // A popup that closes while opening, e.g. from an X-Up-Dismiss-Layer header, never started.
+    this._unbind?.()
+    cancelAnimationFrame(this._syncFrame ?? 0)
   }
 
   _scheduleSync(): void {
-    // Not queueTask(), which doesn't return a timer ID we could clear.
-    clearTimeout(this._syncTimer)
-    this._syncTimer = setTimeout(() => this.sync())
+    // Sync at most once per frame, before the browser paints.
+    this._syncFrame ??= requestAnimationFrame(() => {
+      this._syncFrame = undefined
+      this.sync()
+    })
   }
 
   isAlive(): boolean {
-    return isAlive(this.parent) && isAlive(this._anchor)
+    return isAlive(this._anchor)
   }
 
   sync(): void {

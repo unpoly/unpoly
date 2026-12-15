@@ -168,6 +168,10 @@ up.layer.config.overlay.mainTargets.unshift('.content')
 @param {Array<string>} [config.overlayParentSelectors=['[up-overlays]', 'body']]
   An array of CSS selectors matching the element that new modals, drawers and covers are appended to.
 
+  Popups opened from the page are appended to this element, too. A popup opened from a modal, drawer or cover
+  is appended to that overlay's viewport, so it scrolls with the overlay. A popup opened from another popup
+  is appended next to it.
+
   Unpoly tries the selectors in order, and appends the overlay to the first matching element.
   Elements within an open overlay are ignored.
   Unpoly never creates this element. Keep `'body'` as the last selector, so there is always a match.
@@ -186,6 +190,9 @@ up.layer.config.overlay.mainTargets.unshift('.content')
 # [up-overlays]
 
 Marks the element that new modals, drawers and covers are appended to.
+
+Popups opened from the page are appended to this element, too. A popup opened from a modal, drawer or cover
+is appended within that overlay.
 
 By default, Unpoly appends overlays to the `<body>`. To have them live elsewhere in the DOM,
 place an `[up-overlays]` element in your layout:

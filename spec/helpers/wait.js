@@ -25,6 +25,16 @@ async function waitTasks(count = 1) {
 
 jasmine.waitTasks = waitTasks
 
+// Waits for the browser to render the given number of frames.
+// Callbacks scheduled with requestAnimationFrame() for the first frame have run when this resolves.
+async function waitAnimationFrames(count = 1) {
+  for (let i = 0; i < count; i++) {
+    await new Promise((resolve) => requestAnimationFrame(resolve))
+  }
+}
+
+jasmine.waitAnimationFrames = waitAnimationFrames
+
 async function waitIdle(timeout) {
   return new Promise(function(resolve) {
     if ('requestIdleCallback' in window) {

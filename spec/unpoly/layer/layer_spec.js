@@ -166,9 +166,11 @@ describe('up.Layer', function() {
     })
 
     it("returns false for an element in a descendant overlay that is nested into this layer's element", async function() {
+      // The popup is appended to the [up-overlays] element within the container.
       const [container, opener] = htmlFixtureList(`
-        <div up-viewport style="height: 100px; overflow-y: scroll">
+        <div id="container">
           <a href="#" id="opener">open popup</a>
+          <div up-overlays></div>
         </div>
       `)
       const popup = await up.layer.open({ mode: 'popup', origin: opener, fragment: '<div id="popup-element"></div>' })

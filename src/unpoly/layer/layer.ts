@@ -33,6 +33,7 @@ export class Layer {
   // Overlays set the elements that they create. The root layer has none of them.
   declare contentElement?: HTMLElement
   declare boxElement?: HTMLElement
+  declare viewportElement?: HTMLElement
   declare overlayFocus?: OverlayFocus
   declare state?: LayerState
   declare _index?: number

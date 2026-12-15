@@ -2084,21 +2084,26 @@ describe('up.layer', function() {
 
     describe('[up-overlays]', function() {
 
-      for (let mode of ['modal', 'drawer', 'cover']) {
+      for (let mode of ['modal', 'drawer', 'cover', 'popup']) {
         it(`appends a new ${mode} overlay to the [up-overlays] element`, async function() {
-          const [container] = htmlFixtureList('<div up-overlays></div>')
+          const [container, origin] = htmlFixtureList(`
+            <div up-overlays></div>
+            <a href="#">origin</a>
+          `)
 
-          const overlay = await up.layer.open({ mode, content: 'overlay content', animation: false })
+          const overlay = await up.layer.open({ mode, origin, content: 'overlay content', animation: false })
 
           expect(overlay.element.parentElement).toBe(container)
         })
+
+        it(`appends a new ${mode} overlay to the <body> when there is no [up-overlays] element`, async function() {
+          const [origin] = htmlFixtureList('<a href="#">origin</a>')
+
+          const overlay = await up.layer.open({ mode, origin, content: 'overlay content', animation: false })
+
+          expect(overlay.element.parentElement).toBe(document.body)
+        })
       }
-
-      it('appends a new overlay to the <body> when there is no [up-overlays] element', async function() {
-        const overlay = await up.layer.open({ mode: 'modal', content: 'overlay content', animation: false })
-
-        expect(overlay.element.parentElement).toBe(document.body)
-      })
 
       it('ignores an [up-overlays] element within an open overlay', async function() {
         await up.layer.open({ mode: 'modal', content: '<div up-overlays></div>', animation: false })

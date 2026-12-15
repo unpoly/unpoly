@@ -131,13 +131,12 @@ extendDescribe('up.form', function() {
       it("does not run the callback for fields in a popup overlay whose element is nested into the form's DOM", async function() {
         let attachSpy = jasmine.createSpy('attach callback')
 
-        // A popup is attached to the closest viewport of its origin, which here is within the form.
-        const [form, field1, viewport, opener] = htmlFixtureList(`
+        // The popup is appended to the [up-overlays] element within the form.
+        const [form, field1, opener] = htmlFixtureList(`
           <form name="form1">
             <input type="text" name="field1">
-            <div up-viewport style="height: 100px; overflow-y: scroll">
-              <a href="#" id="opener">open popup</a>
-            </div>
+            <a href="#" id="opener">open popup</a>
+            <div up-overlays></div>
           </form>
         `)
 

@@ -834,13 +834,12 @@ describe('up.Params', function() {
       })
 
       it('does not serialize fields and buttons of a popup that is attached within the form', async function() {
-        // A popup is attached to the closest viewport of its origin, which here is within the form.
-        const [form, ownField, viewport, opener] = htmlFixtureList(`
+        // The popup is appended to the [up-overlays] element within the form.
+        const [form, ownField, opener] = htmlFixtureList(`
           <form>
             <input name="own-field" value="own-value">
-            <div up-viewport style="height: 100px; overflow-y: scroll">
-              <a href="#" id="opener">open popup</a>
-            </div>
+            <a href="#" id="opener">open popup</a>
+            <div up-overlays></div>
           </form>
         `)
 
@@ -915,15 +914,16 @@ describe('up.Params', function() {
 
       describe('changes to the DOM', function() {
 
-        // The root layer and an overlay repeat their ids. A popup is attached within the overlay's form.
+        // The root layer and an overlay repeat their ids. The root form contains the [up-overlays]
+        // element, so the overlay is appended within the root form. A popup opened from the overlay
+        // is appended to the overlay's viewport, so it is within the root form, too.
         const html = (prefix) => `
           <div id="container">
             <input name="external-field" value="${prefix}-external-value" form="my-form">
             <form id="my-form">
               <input name="own-field" value="${prefix}-own-value">
-              <div up-viewport style="height: 100px; overflow-y: scroll">
-                <a href="#" class="opener">open popup</a>
-              </div>
+              <a href="#" class="opener">open popup</a>
+              <div up-overlays></div>
               <button type="submit" name="button" value="${prefix}-button-value">Submit</button>
             </form>
           </div>
@@ -931,6 +931,7 @@ describe('up.Params', function() {
 
         async function buildLayers() {
           htmlFixtureList(html('root'))
+          let rootForm = up.fragment.get('#my-form', { layer: 'root' })
           await up.layer.open({ fragment: html('overlay') })
           let overlayForm = up.fragment.get('#my-form', { layer: 'overlay' })
           await up.layer.open({ mode: 'popup', origin: overlayForm.querySelector('.opener'), fragment: `
@@ -938,33 +939,34 @@ describe('up.Params', function() {
               <input name="popup-field" value="popup-value">
             </div>
           ` })
-          expect(overlayForm).toContain(up.layer.current.element)
-          return overlayForm
+          expect(rootForm).toContain(overlayForm)
+          expect(rootForm).toContain(up.layer.current.element)
+          return rootForm
         }
 
         it('restores the DOM after reading params', async function() {
-          let overlayForm = await buildLayers()
+          let rootForm = await buildLayers()
           let htmlBefore = document.body.innerHTML
 
-          let params = up.Params.fromForm(overlayForm).toArray()
+          let params = up.Params.fromForm(rootForm).toArray()
 
           expect(params).toEqual([
-            { name: 'external-field', value: 'overlay-external-value' },
-            { name: 'own-field', value: 'overlay-own-value' },
-            { name: 'button', value: 'overlay-button-value' },
+            { name: 'external-field', value: 'root-external-value' },
+            { name: 'own-field', value: 'root-own-value' },
+            { name: 'button', value: 'root-button-value' },
           ])
           expect(document.body.innerHTML).toBe(htmlBefore)
 
           // We can read the same params a second time.
-          expect(up.Params.fromForm(overlayForm).toArray()).toEqual(params)
+          expect(up.Params.fromForm(rootForm).toArray()).toEqual(params)
         })
 
         it('restores the DOM when it fails for a submit button of another form', async function() {
-          let overlayForm = await buildLayers()
-          let rootButton = up.fragment.get('#my-form button', { layer: 'root' })
+          let rootForm = await buildLayers()
+          let overlayButton = up.fragment.get('#my-form button', { layer: 'overlay' })
           let htmlBefore = document.body.innerHTML
 
-          expect(() => up.Params.fromForm(overlayForm, { submitButton: rootButton })).toThrowError()
+          expect(() => up.Params.fromForm(rootForm, { submitButton: overlayButton })).toThrowError()
           expect(document.body.innerHTML).toBe(htmlBefore)
         })
 

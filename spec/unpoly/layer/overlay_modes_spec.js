@@ -625,6 +625,113 @@ describe('OverlayWithTether', function() {
 
       expect(up.layer.count).toBe(1)
     })
+
+    it('dismisses the overlay with a :detached value when its anchor has been removed', async function() {
+      const [opener] = htmlFixtureList('<a href="#">opener</a>')
+      const popup = await up.layer.open({ origin: opener, mode: 'popup', animation: false })
+      const dismissedListener = jasmine.createSpy('up:layer:dismissed listener')
+      up.on('up:layer:dismissed', (event) => dismissedListener(event.layer, event.value))
+
+      up.destroy(opener)
+      await wait()
+
+      expect(dismissedListener).toHaveBeenCalledWith(popup, ':detached')
+    })
+
+    it('re-attaches the overlay to the new <body> when the <body> is swapped, but its anchor is kept', async function() {
+      const [opener] = htmlFixtureList('<a href="#" id="opener" up-keep>opener</a>')
+      const popup = await up.layer.open({ origin: opener, mode: 'popup', position: 'bottom', align: 'left', animation: false })
+
+      // Need to pass { peel: false } since peeling would close the layer
+      await up.render('body', { document: '<body><a href="#" id="opener" up-keep>opener</a></body>', layer: 'root', peel: false })
+
+      expect(opener).toBeAttached()
+      expect(popup).toBeAlive()
+      expect(popup.element.parentElement).toBe(document.body)
+      expect(popup.element.getBoundingClientRect().top).toBeAround(opener.getBoundingClientRect().bottom, 1)
+      expect(popup.element.getBoundingClientRect().left).toBeAround(opener.getBoundingClientRect().left, 1)
+    })
+
+    it('re-attaches the overlay to a new [up-overlays] element when its parent is replaced, and keeps it at its anchor', async function() {
+      const [_spacer, opener] = htmlFixtureList(`
+        <div style="height: 50px"></div>
+        <a href="#">opener</a>
+        <div id="wrapper">
+          <div up-overlays></div>
+        </div>
+      `)
+      const popup = await up.layer.open({ origin: opener, mode: 'popup', position: 'bottom', align: 'left', animation: false })
+      expect(popup.element.parentElement).toMatchSelector('[up-overlays]')
+
+      await up.render('#wrapper', { document: '<div id="wrapper"><div id="new-container" up-overlays></div></div>', layer: 'root', peel: false })
+
+      expect(popup).toBeAlive()
+      expect(popup.element.parentElement).toBe(document.querySelector('#new-container'))
+      expect(popup.element.getBoundingClientRect().top).toBeAround(opener.getBoundingClientRect().bottom, 1)
+      expect(popup.element.getBoundingClientRect().left).toBeAround(opener.getBoundingClientRect().left, 1)
+    })
+
+    it('keeps a popup opened from a modal in that modal when the <body> is swapped', async function() {
+      const modal = await up.layer.open({ mode: 'modal', content: '<a href="#" id="opener">opener</a>', animation: false })
+      const popup = await up.layer.open({ origin: modal.getFirstSwappableElement(), mode: 'popup', animation: false })
+
+      // Need to pass { peel: false } since peeling would close the layers
+      await up.render('body', { document: '<body>new body</body>', layer: 'root', peel: false })
+
+      expect(modal).toBeAlive()
+      expect(popup).toBeAlive()
+      expect(popup.element.parentElement).toBe(modal.viewportElement)
+    })
+
+    describe('when the overlay was closed', function() {
+
+      // A closed popup is no longer in the layer stack, but async code may still hold a reference and sync it.
+      async function expectNoReattachment(popup) {
+        expect(popup).not.toBeAlive()
+        expect(popup.element).toBeDetached()
+
+        popup.sync()
+        up.destroy(fixture('.other'))
+        await wait()
+
+        expect(popup.element).toBeDetached()
+        expect(document).not.toHaveSelector('up-popup')
+      }
+
+      it('does not re-attach the overlay after it was dismissed', async function() {
+        const [opener] = htmlFixtureList('<a href="#">opener</a>')
+        const popup = await up.layer.open({ origin: opener, mode: 'popup', animation: false })
+
+        popup.dismiss(null, { animation: false })
+        await wait()
+
+        await expectNoReattachment(popup)
+      })
+
+      it('does not re-attach the overlay after it was peeled', async function() {
+        const [opener] = htmlFixtureList('<a href="#">opener</a>')
+        const popup = await up.layer.open({ origin: opener, mode: 'popup', animation: false })
+
+        up.layer.root.peel({ animation: false })
+        await wait()
+
+        await expectNoReattachment(popup)
+      })
+
+      it('does not re-attach the overlay after the user clicked outside', async function() {
+        const [opener, outside] = htmlFixtureList(`
+          <a href="#">opener</a>
+          <div>outside</div>
+        `)
+        up.motion.config.enabled = false
+        const popup = await up.layer.open({ origin: opener, mode: 'popup' })
+
+        Trigger.clickSequence(outside)
+        await wait()
+
+        await expectNoReattachment(popup)
+      })
+    })
   })
 })
 
@@ -706,6 +813,74 @@ describe('PopupLayer', function() {
     expect(document).not.toHaveSelector('up-popup')
   })
 
+  it('is not clipped by an element with { overflow: hidden } around its origin', async function() {
+    const [_clipper, origin] = htmlFixtureList(`
+      <div up-viewport style="position: relative; height: 30px; overflow: hidden">
+        <a href="#">origin</a>
+      </div>
+    `)
+
+    const popup = await up.layer.open({ mode: 'popup', origin, content: '<div style="height: 200px">popup content</div>', animation: false })
+
+    const popupRect = popup.element.getBoundingClientRect()
+    const elementNearPopupBottom = document.elementFromPoint(popupRect.left + 10, popupRect.bottom - 10)
+    expect(popup.element.contains(elementNearPopupBottom)).toBe(true)
+  })
+
+  for (let mode of ['modal', 'drawer', 'cover']) {
+    it(`is appended to the viewport of a ${mode} it was opened from, and stacks above the ${mode}'s content`, async function() {
+      const overlay = await up.layer.open({ mode, content: '<a href="#" id="origin">origin</a>', animation: false })
+      const origin = overlay.getFirstSwappableElement()
+
+      const popup = await up.layer.open({ mode: 'popup', origin, content: 'popup content', animation: false })
+
+      expect(popup.element.parentElement).toBe(overlay.viewportElement)
+      expect(getComputedStyle(popup.element).zIndex).toBe(getComputedStyle(overlay.element).zIndex)
+
+      const popupRect = popup.element.getBoundingClientRect()
+      const elementAtPopupCenter = document.elementFromPoint(popupRect.left + popupRect.width / 2, popupRect.top + popupRect.height / 2)
+      expect(popup.element.contains(elementAtPopupCenter)).toBe(true)
+    })
+  }
+
+  describe('when opened from another popup', function() {
+
+    async function openNestedPopups(firstOrigin) {
+      const firstPopup = await up.layer.open({ mode: 'popup', origin: firstOrigin, content: '<a href="#" id="second-origin">second origin</a><div style="height: 200px"></div>', animation: false })
+      const secondOrigin = firstPopup.element.querySelector('#second-origin')
+      // The second popup opens below the second origin, covering the lower part of the first popup.
+      const secondPopup = await up.layer.open({ mode: 'popup', origin: secondOrigin, content: 'second popup', animation: false })
+      return [firstPopup, secondPopup]
+    }
+
+    function expectSecondPopupAbove(firstPopup, secondPopup) {
+      expect(secondPopup.element.previousElementSibling).toBe(firstPopup.element)
+
+      const secondRect = secondPopup.element.getBoundingClientRect()
+      expect(firstPopup.element.getBoundingClientRect().bottom).toBeGreaterThan(secondRect.top + 10)
+      const elementInOverlap = document.elementFromPoint(secondRect.left + 5, secondRect.top + 5)
+      expect(secondPopup.element.contains(elementInOverlap)).toBe(true)
+    }
+
+    it('is appended after the other popup, into the same element, when both were opened from the page', async function() {
+      const [origin] = htmlFixtureList('<a href="#">origin</a>')
+
+      const [firstPopup, secondPopup] = await openNestedPopups(origin)
+
+      expect(firstPopup.element.parentElement).toBe(document.body)
+      expectSecondPopupAbove(firstPopup, secondPopup)
+    })
+
+    it("is appended after the other popup, into the modal's viewport, when the other popup was opened from a modal", async function() {
+      const modal = await up.layer.open({ mode: 'modal', content: '<a href="#" id="origin">origin</a>', animation: false })
+
+      const [firstPopup, secondPopup] = await openNestedPopups(modal.element.querySelector('#origin'))
+
+      expect(firstPopup.element.parentElement).toBe(modal.viewportElement)
+      expectSecondPopupAbove(firstPopup, secondPopup)
+    })
+  })
+
   describe('positioning', function() {
 
     const setPopupMargin = function(margins) {
@@ -748,21 +923,60 @@ describe('PopupLayer', function() {
       expect(popup.element.style.left).not.toBe(origin.style.left)
 
       up.emit(window, 'resize')
-      await wait(50)
+      await jasmine.waitAnimationFrames(1)
 
       expect(popup.element.style.left).toBe(origin.style.left)
     })
 
-    it('repositions only once when the window is resized multiple times within a task', async function() {
+    it('repositions only once when the window is resized multiple times within a frame', async function() {
       openPopup()
       const syncSpy = spyOn(up.internal.Tether.prototype, 'sync').and.callThrough()
 
       up.emit(window, 'resize')
       up.emit(window, 'resize')
       up.emit(window, 'resize')
-      await wait()
+      await jasmine.waitAnimationFrames(1)
 
       expect(syncSpy.calls.count()).toBe(1)
+    })
+
+    it('follows its origin when a scrolling container around the origin scrolls', async function() {
+      const [container, origin] = htmlFixtureList(`
+        <div style="height: 100px; overflow-y: scroll">
+          <a href="#">origin</a>
+          <div style="height: 1000px"></div>
+        </div>
+      `)
+      const popup = await up.layer.open({ mode: 'popup', origin, content: 'popup content', animation: false })
+      const originTopBefore = origin.getBoundingClientRect().top
+      const popupTopBefore = popup.element.getBoundingClientRect().top
+
+      container.scrollTop = 30
+      // The scroll event comes with the next frame, which schedules a sync for the frame after that.
+      await jasmine.waitAnimationFrames(2)
+
+      expect(origin.getBoundingClientRect().top).toBeAround(originTopBefore - 30, 1)
+      expect(popup.element.getBoundingClientRect().top).toBeAround(popupTopBefore - 30, 1)
+    })
+
+    it('stops following its origin when it closes', async function() {
+      const [container, origin] = htmlFixtureList(`
+        <div style="height: 100px; overflow-y: scroll">
+          <a href="#">origin</a>
+          <div style="height: 1000px"></div>
+        </div>
+      `)
+      const popup = await up.layer.open({ mode: 'popup', origin, content: 'popup content', animation: false })
+      const syncSpy = spyOn(up.internal.Tether.prototype, 'sync').and.callThrough()
+
+      await up.layer.dismiss(null, { animation: false })
+      expect(popup).not.toBeAlive()
+
+      container.scrollTop = 30
+      up.emit(window, 'resize')
+      await jasmine.waitAnimationFrames(2)
+
+      expect(syncSpy).not.toHaveBeenCalled()
     })
 
     describe('with { position: "right" } but no { align }', function() {

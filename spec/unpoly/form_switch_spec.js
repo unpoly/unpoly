@@ -564,14 +564,13 @@ extendDescribe('up.form', function() {
           const listener = jasmine.createSpy('up:form:switch listener')
           up.on('up:form:switch', (event) => listener(event.target.id))
 
-          // A popup is attached to the closest viewport of its origin, which here is within the form.
-          const [form, field, formTarget, viewport, opener] = htmlFixtureList(`
+          // The popup is appended to the [up-overlays] element within the form.
+          const [form, field, formTarget, opener] = htmlFixtureList(`
             <form>
               <input name="foo" up-switch=".target" value="active">
               <div class="target" id="form-target" up-show-for="active">form target</div>
-              <div up-viewport style="height: 100px; overflow-y: scroll">
-                <a href="#" id="opener">open popup</a>
-              </div>
+              <a href="#" id="opener">open popup</a>
+              <div up-overlays></div>
             </form>
           `)
           up.hello(form)

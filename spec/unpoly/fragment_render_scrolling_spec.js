@@ -216,6 +216,30 @@ extendDescribe('up.fragment', function() {
             expect(overlayViewport.scrollTop).toBe(0)
           })
 
+          it("scrolls a modal overlay's viewport to reveal a popup opened from that modal, but not the page", async function() {
+            const modal = await up.layer.open({
+              mode: 'modal',
+              content: `
+                <div style="height: 3000px"></div>
+                <a href="#" id="origin">origin</a>
+                <div style="height: 3000px"></div>
+              `
+            })
+            const popup = await up.layer.open({ mode: 'popup', origin: modal.element.querySelector('#origin'), content: '<div id="child">old child</div>' })
+            const modalViewport = modal.viewportElement
+            modalViewport.scrollTop = 0
+            const documentScrollTop = up.viewport.root.scrollTop
+
+            await up.render({ target: '#child', document: '<div id="child">new child</div>', layer: popup, scroll: 'layer' })
+
+            expect('#child').toHaveText('new child')
+            expect(modalViewport.scrollTop).toBeGreaterThan(2000)
+            expect(up.viewport.root.scrollTop).toBe(documentScrollTop)
+            const popupRect = popup.element.getBoundingClientRect()
+            expect(popupRect.top).toBeGreaterThanOrEqual(0)
+            expect(popupRect.bottom).toBeLessThanOrEqual(modalViewport.clientHeight)
+          })
+
         })
 
         describe('with an Element as { scroll } option', function() {

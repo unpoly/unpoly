@@ -2,20 +2,10 @@
 // Constants
 ///////////////////////////////////////////////////////////////////////////////
 
-// We would prefer having only a single z-index for all overlay modes,
-// possibly controlled by a single, shared CSS variable.
-// However, there is an issue when a layer has a fixed navigation bar:
-//
-// - If the bar's z-index is lower than the one from Unpoly's layers,
-//   popups from the underlying page will overlap the bar
-// - If the bar's z-index is higher than the one from Unpoly's layers,
-//   a drawer or modal will no longer overlap the fixed bar
-//
-// Hence we have two z-indexes. A fixed navigation bar needs to have a z-index
-// between those two. The default z-index for a fixed Bootstrap 4 navigation bar
-// (.navbar.fixed-top) is 1030.
-$overlay-with-tether-z-index: 1000
-$overlay-with-viewport-z-index: 2000
+// All overlay modes share a single z-index, so document order stacks a newer overlay above an older one.
+// Overlays are appended to the same parent element in the order they open. A popup opened from a modal,
+// drawer or cover is appended to that overlay's viewport, after the overlay's box.
+$overlay-z-index: 2000
 
 :root
   // Currently all overlay modes with a viewport have the same backdrop.
@@ -62,7 +52,7 @@ up-focus-trap
   @extend %no-focus-outline
   // Create a stacking context for child elements by giving a position and z-index.
   // This way the z-indexes of our child elements don't need to be defined.
-  z-index: $overlay-with-viewport-z-index
+  z-index: $overlay-z-index
   position: fixed
 
 %overlay-backdrop
@@ -117,7 +107,7 @@ up-focus-trap
   display: block
 
 %overlay-with-tether
-  z-index: $overlay-with-tether-z-index
+  z-index: $overlay-z-index
 
 %overlay-dismiss
   color: #888

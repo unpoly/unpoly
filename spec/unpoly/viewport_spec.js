@@ -254,6 +254,27 @@ describe('up.viewport', function() {
         up.viewport.config.revealMax = false
       })
 
+      it("scrolls an overlay's viewport to reveal an element in a popup opened from that overlay", async function() {
+        const modal = await up.layer.open({
+          mode: 'modal',
+          content: `
+            <div style="height: 3000px"></div>
+            <a href="#" id="origin">origin</a>
+            <div style="height: 3000px"></div>
+          `,
+          animation: false,
+        })
+        const popup = await up.layer.open({ mode: 'popup', origin: modal.element.querySelector('#origin'), content: '<div id="popup-child">popup child</div>', animation: false })
+        const modalViewport = modal.viewportElement
+        modalViewport.scrollTop = 0
+        const documentScrollTop = up.viewport.root.scrollTop
+
+        up.reveal(popup.element.querySelector('#popup-child'))
+
+        expect(modalViewport.scrollTop).toBeGreaterThan(2000)
+        expect(up.viewport.root.scrollTop).toBe(documentScrollTop)
+      })
+
       describe('when the viewport is the document', function() {
 
         beforeEach(function() {

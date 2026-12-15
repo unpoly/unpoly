@@ -33,7 +33,6 @@ export abstract class Overlay extends Layer {
   declare dismissLocation?: u.UpURLPattern
   declare nesting: number
   declare backdropElement?: HTMLElement
-  declare viewportElement?: HTMLElement
   declare dismissElement?: HTMLElement
   declare overlayFocus: OverlayFocus
   declare _unbindParentClicked?: UnbindFunction
@@ -564,16 +563,23 @@ class OverlayWithTether extends Overlay {
       fail('Missing { origin } option')
     }
 
-    // We first construct an un-started Tether object so we can
-    // ask for its parent element.
     this._tether = new Tether({
       anchor: this.origin as HTMLElement,
       // The popup's mode config defaults the position, our constructor the alignment.
       align: this.align!,
       position: this.position!
     })
-    this.createElement(this._tether.parent)
+    this.createElement(this._getParentElement())
     this.createContentElement(this.element)
+  }
+
+  // A popup is appended to the viewport of the closest layer below it that has one (a modal, drawer or cover).
+  // Revealing an element in the popup then scrolls that viewport, and the popup scrolls with the overlay.
+  // We walk past popups, whose element might clip us with { overflow } or { max-height }. We still come
+  // after such a popup in the same parent element, stacking above it.
+  // Over the root layer we use the overlay parent, so an { overflow } rule around the anchor cannot clip us.
+  _getParentElement(): HTMLElement {
+    return u.findResult(this.ancestors, (layer) => layer.viewportElement) ?? overlayParent()
   }
 
   onContentSet(): void {
@@ -589,12 +595,15 @@ class OverlayWithTether extends Overlay {
     // don't run the code below that might re-attach the overlay.
     if (!this.isAlive()) return
 
-    if (isAlive(this.element) && this._tether.isAlive()) {
+    if (this._tether.isAlive()) {
+      // A swapping of <body> or of our parent element might have removed our element from the DOM,
+      // so we attach it again. We look up the parent again, since it might be a new element.
+      if (!isAlive(this.element)) this._getParentElement().append(this.element)
       // The fragment update might have moved elements around.
       // This is a good moment to sync our position relative to the anchor.
       this._tether.sync()
     } else {
-      // If our tether parent and anchor is gone, the best thing we can
+      // If our anchor is gone, the best thing we can
       // do now is to dismiss ourselves and have a consistent layer stack.
       this.dismiss(
         ':detached', {      // custom dismiss value so listeners can distinguish from other dismissals
