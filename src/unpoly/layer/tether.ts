@@ -19,6 +19,7 @@ export class Tether {
   declare _element: HTMLElement
   declare _unbind?: UnbindFunction
   declare _syncFrame?: number
+  declare _elementMargin: Record<'top' | 'right' | 'bottom' | 'left', number>
   declare offsetLeft: number
   declare offsetTop: number
 
@@ -33,15 +34,24 @@ export class Tether {
   start(element: HTMLElement): void {
     this._element = element
     // The element is positioned absolutely, so it moves along when the document or the overlay viewport
-    // containing it scrolls. We only need to sync when something else moves the anchor.
+    // containing it scrolls.
     this._element.style.position = 'absolute'
+    // We read the margins once, so a sync only reads the boxes of the element and the anchor.
+    // A computed margin is never blank.
+    this._elementMargin = {
+      top:    e.computedStyleNumber(element, 'margin-top')!,
+      right:  e.computedStyleNumber(element, 'margin-right')!,
+      bottom: e.computedStyleNumber(element, 'margin-bottom')!,
+      left:   e.computedStyleNumber(element, 'margin-left')!
+    }
     this._setOffset(0, 0)
     this.sync()
     this._unbind = u.sequence(
       // The callback takes the event, or up.on() would read [up-data] from the window.
       on(window, 'resize', (_event) => this._scheduleSync()),
       // Scroll events don't bubble, but a capturing listener on the document sees them all.
-      // We sync when the document or an element around the anchor scrolls.
+      // We sync when the document or an element around the anchor scrolls. When the element scrolled
+      // along with the anchor, the sync writes nothing.
       on(document, 'scroll', { capture: true, passive: true }, (event) => {
         if ((event.target as Node).contains(this._anchor)) this._scheduleSync()
       }),
@@ -68,15 +78,7 @@ export class Tether {
 
   sync(): void {
     const elementBox = this._element.getBoundingClientRect()
-
-    // A computed margin is never blank.
-    const elementMargin = {
-      top:    e.computedStyleNumber(this._element, 'margin-top')!,
-      right:  e.computedStyleNumber(this._element, 'margin-right')!,
-      bottom: e.computedStyleNumber(this._element, 'margin-bottom')!,
-      left:   e.computedStyleNumber(this._element, 'margin-left')!
-    }
-
+    const elementMargin = this._elementMargin
     const anchorBox = this._anchor.getBoundingClientRect()
 
     let left
@@ -166,7 +168,7 @@ export class Tether {
     }
 
     if (u.isDefined(left) && u.isDefined(top)) {
-      this._moveTo(left, top)
+      this._moveTo(elementBox, left, top)
     } else {
       fail('Invalid tether constraints: %o', this._describeConstraints())
     }
@@ -176,12 +178,15 @@ export class Tether {
     return { position: this._position, align: this._align }
   }
 
-  _moveTo(targetLeft: number, targetTop: number): void {
-    const elementBox = this._element.getBoundingClientRect()
-    this._setOffset(
-      (targetLeft - elementBox.left) + this.offsetLeft,
-      (targetTop - elementBox.top) + this.offsetTop
-    )
+  _moveTo(elementBox: DOMRect, targetLeft: number, targetTop: number): void {
+    const deltaLeft = targetLeft - elementBox.left
+    const deltaTop = targetTop - elementBox.top
+    // We only write a position that changed. The browser rounds a fractional position to a fraction of
+    // a pixel, so after a write the element may be off by a hundredth of a pixel, and an exact
+    // comparison would write again on every sync.
+    if (Math.hypot(deltaLeft, deltaTop) > 0.1) {
+      this._setOffset(deltaLeft + this.offsetLeft, deltaTop + this.offsetTop)
+    }
   }
 
   _setOffset(left: number, top: number): void {

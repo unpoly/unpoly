@@ -959,6 +959,76 @@ describe('PopupLayer', function() {
       expect(popup.element.getBoundingClientRect().top).toBeAround(popupTopBefore - 30, 1)
     })
 
+    it('follows an origin in a fixed element when the page scrolls', async function() {
+      const [_fixedBar, origin] = htmlFixtureList(`
+        <div style="position: fixed; top: 10px; left: 10px">
+          <a href="#">origin</a>
+        </div>
+        <div style="height: 3000px"></div>
+      `)
+      const popup = await up.layer.open({ mode: 'popup', origin, content: 'popup content', animation: false })
+      const popupTopBefore = popup.element.getBoundingClientRect().top
+
+      up.viewport.root.scrollTop = 100
+      await jasmine.waitAnimationFrames(2)
+
+      expect(up.viewport.root.scrollTop).toBe(100)
+      expect(popup.element.getBoundingClientRect().top).toBeAround(popupTopBefore, 1)
+    })
+
+    describe('when the popup already moves with its origin', function() {
+
+      // Scrolling the page or an overlay's viewport moves the popup along with its origin.
+      // We still sync, but must not write the same position again on every frame.
+      // We spy on the write itself, since a browser may not report an unchanged value as a mutation.
+      async function expectNoRewriteWhileScrolling(popup, origin, viewport) {
+        const syncSpy = spyOn(up.internal.Tether.prototype, 'sync').and.callThrough()
+        const setPropertySpy = spyOn(popup.element.style, 'setProperty').and.callThrough()
+        const originTopBefore = origin.getBoundingClientRect().top
+        const popupTopBefore = popup.element.getBoundingClientRect().top
+
+        viewport.scrollTop = 100
+        await jasmine.waitAnimationFrames(2)
+
+        expect(syncSpy).toHaveBeenCalled()
+        expect(origin.getBoundingClientRect().top).toBeAround(originTopBefore - 100, 1)
+        expect(popup.element.getBoundingClientRect().top).toBeAround(popupTopBefore - 100, 1)
+        expect(setPropertySpy).not.toHaveBeenCalled()
+      }
+
+      it('does not rewrite its position while the page scrolls', async function() {
+        const [origin] = htmlFixtureList(`
+          <a href="#">origin</a>
+          <div style="height: 3000px"></div>
+        `)
+        const popup = await up.layer.open({ mode: 'popup', origin, content: 'popup content', animation: false })
+
+        await expectNoRewriteWhileScrolling(popup, origin, up.viewport.root)
+      })
+
+      it('does not rewrite its position while the page scrolls, when its origin sits at fractional pixels', async function() {
+        const [origin] = htmlFixtureList(`
+          <a href="#" style="display: inline-block; margin: 7.71px 10.33px; width: 50.37px">origin</a>
+          <div style="height: 3000px"></div>
+        `)
+        const popup = await up.layer.open({ mode: 'popup', origin, align: 'center', content: 'popup content', animation: false })
+
+        await expectNoRewriteWhileScrolling(popup, origin, up.viewport.root)
+      })
+
+      it('does not rewrite its position while the viewport of the modal it was opened from scrolls', async function() {
+        const modal = await up.layer.open({
+          mode: 'modal',
+          content: '<a href="#" id="origin">origin</a><div style="height: 3000px"></div>',
+          animation: false,
+        })
+        const origin = modal.element.querySelector('#origin')
+        const popup = await up.layer.open({ mode: 'popup', origin, content: 'popup content', animation: false })
+
+        await expectNoRewriteWhileScrolling(popup, origin, modal.viewportElement)
+      })
+    })
+
     it('stops following its origin when it closes', async function() {
       const [container, origin] = htmlFixtureList(`
         <div style="height: 100px; overflow-y: scroll">
