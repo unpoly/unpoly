@@ -165,7 +165,52 @@ up.layer.config.overlay.mainTargets.unshift('.content')
   By default, this contains a selector matching the
   [`<dialog>`](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/dialog) element.
 
+@param {Array<string>} [config.overlayParentSelectors=['[up-overlays]', 'body']]
+  An array of CSS selectors matching the element that new modals, drawers and covers are appended to.
+
+  Unpoly tries the selectors in order, and appends the overlay to the first matching element.
+  Elements within an open overlay are ignored.
+  Unpoly never creates this element. Keep `'body'` as the last selector, so there is always a match.
+
+  By default, overlays are appended to an `[up-overlays]` element, or to the `<body>` if there is none.
+
+  The element and its ancestors must not create a [stacking context](https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_positioned_layout/Stacking_context),
+  e.g. with a `z-index`, `transform` or `filter` property. Otherwise overlays can end up below other page content.
+
+  @experimental
+
 @stable
+
+-----
+
+# [up-overlays]
+
+Marks the element that new modals, drawers and covers are appended to.
+
+By default, Unpoly appends overlays to the `<body>`. To have them live elsewhere in the DOM,
+place an `[up-overlays]` element in your layout:
+
+```html
+<body>
+  <div class="app">
+    <main>...</main>
+    <div up-overlays></div> <!-- mark-line -->
+  </div>
+</body>
+```
+
+Unpoly never creates this element. When the page has more than one `[up-overlays]` element,
+overlays are appended to the first one that is not within an open overlay.
+
+The `[up-overlays]` element and its ancestors must not create a [stacking context](https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_positioned_layout/Stacking_context),
+e.g. with a `z-index`, `transform` or `filter` property. Otherwise overlays can end up below other page content.
+
+To use another selector, configure `up.layer.config.overlayParentSelectors`.
+
+@learn-ref customizing-overlays#css
+
+@selector [up-overlays]
+@experimental
 
 -----
 

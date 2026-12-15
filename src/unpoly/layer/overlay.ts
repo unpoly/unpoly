@@ -5,7 +5,7 @@ import { fail, muteUncriticalSync } from '../error.js'
 import { haltEvent, on, onEscape, type UnbindFunction } from '../event.js'
 import { focusedField, formFieldSelector, Params } from '../form.js'
 import { destroy, getAllFragments, isAlive } from '../fragment.js'
-import { isWithinForeignOverlay } from '../layer.js'
+import { isWithinForeignOverlay, overlayParent } from '../layer.js'
 import type { ClickEvent } from '../link.js'
 import { printUserEvent } from '../log.js'
 import { animate, isNone, type AnimationFunction, type AnimationValue } from '../motion.js'
@@ -511,16 +511,9 @@ class OverlayWithViewport extends Overlay {
 
   declare _unlockScroll: u.UndoFunction
 
-  // For stubbing in tests
-  static getParentElement(): HTMLElement {
-    // Always make a fresh lookup of the <body>, since the <body>
-    // might be swapped out with a new element.
-    return document.body
-  }
-
   createElements(): void {
     this._unlockScroll = lockScroll()
-    this.createElement((this.constructor as typeof OverlayWithViewport).getParentElement())
+    this.createElement(overlayParent())
     if (this.backdrop) { this.createBackdropElement(this.element) }
     this.createViewportElement(this.element)
     // The calls above set each parent element.
@@ -533,14 +526,14 @@ class OverlayWithViewport extends Overlay {
   }
 
   sync(): void {
-    // A swapping of <body> might have removed this overlay from the DOM, so we
-    // attach it again.
+    // A swapping of <body> or of the overlay parent might have removed this overlay from the DOM,
+    // so we attach it again. We look up the parent again, since it might be a new element.
     //
     // We also check #isAlive() in case some async code calls #sync() on a layer
     // that was already closed. In that case don't run the code below that might
     // re-attach the overlay.
     if (this.isAlive() && !this.element.isConnected) {
-      (this.constructor as typeof OverlayWithViewport).getParentElement().appendChild(this.element)
+      overlayParent().append(this.element)
     }
   }
 }

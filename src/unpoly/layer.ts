@@ -2,7 +2,7 @@ import './layer.sass'
 import * as u from './util.js'
 import { newConfig } from './util/config.js'
 import { on } from './event.js'
-import { chainCallbacks, render, type RenderOptions } from './fragment.js'
+import { chainCallbacks, getFragment, render, type RenderOptions } from './fragment.js'
 import type * as t from './layer/types.js'
 export type * from './layer/types.js'
 import { Layer } from './layer/layer.js'
@@ -74,6 +74,7 @@ export const layerConfig = newConfig('up.layer.config', (): t.LayerConfig => ({
     trapFocus: false,
   },
   foreignOverlaySelectors: ['dialog'],
+  overlayParentSelectors: ['[up-overlays]', 'body'],
 }))
 
 // Set by install().
@@ -239,6 +240,17 @@ export function optionToString(option: t.LayerReference | t.NewLayer): string {
 export function isWithinForeignOverlay(element: Element): boolean {
   let selector = layerConfig.selector('foreignOverlaySelectors')
   return !!(selector && element.closest(selector))
+}
+
+// Returns the element that overlays are appended to. Unpoly never creates this element.
+//
+// (1) We try one selector at a time, since a union selector would match in document order,
+//     and <body> would always win.
+// (2) The lookup is scoped to the root layer, so a match inside an open overlay is ignored.
+//     That overlay may close while the new overlay stays open.
+export function overlayParent(): HTMLElement {
+  // The default selectors end with 'body', which always matches.
+  return u.findResult(layerConfig.overlayParentSelectors, (selector) => getFragment(selector, { layer: 'root' }))!
 }
 
 

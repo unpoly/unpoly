@@ -837,6 +837,31 @@ describe('up.layer', function() {
         })
       })
     })
+
+    describe('up.layer.config.overlayParentSelectors', function() {
+
+      it('appends a new overlay to the element matching the first selector that matches, regardless of document order', async function() {
+        const [second, first] = htmlFixtureList(`
+          <div class="second"></div>
+          <div class="first"></div>
+        `)
+        up.layer.config.overlayParentSelectors = ['.first', '.second', 'body']
+
+        const overlay = await up.layer.open({ mode: 'modal', content: 'overlay content', animation: false })
+
+        expect(overlay.element.parentElement).toBe(first)
+        expect(second.children.length).toBe(0)
+      })
+
+      it('skips a selector without a match', async function() {
+        const [container] = htmlFixtureList('<div class="container"></div>')
+        up.layer.config.overlayParentSelectors = ['.missing', '.container', 'body']
+
+        const overlay = await up.layer.open({ mode: 'modal', content: 'overlay content', animation: false })
+
+        expect(overlay.element.parentElement).toBe(container)
+      })
+    })
   })
 
   describe('HTML', function() {
@@ -2054,6 +2079,58 @@ describe('up.layer', function() {
           expect(value).toMatchParams({ foo: 'foo-value', bar: 'bar-value' })
         })
 
+      })
+    })
+
+    describe('[up-overlays]', function() {
+
+      for (let mode of ['modal', 'drawer', 'cover']) {
+        it(`appends a new ${mode} overlay to the [up-overlays] element`, async function() {
+          const [container] = htmlFixtureList('<div up-overlays></div>')
+
+          const overlay = await up.layer.open({ mode, content: 'overlay content', animation: false })
+
+          expect(overlay.element.parentElement).toBe(container)
+        })
+      }
+
+      it('appends a new overlay to the <body> when there is no [up-overlays] element', async function() {
+        const overlay = await up.layer.open({ mode: 'modal', content: 'overlay content', animation: false })
+
+        expect(overlay.element.parentElement).toBe(document.body)
+      })
+
+      it('ignores an [up-overlays] element within an open overlay', async function() {
+        await up.layer.open({ mode: 'modal', content: '<div up-overlays></div>', animation: false })
+
+        const overlay = await up.layer.open({ mode: 'modal', content: 'overlay content', animation: false })
+
+        expect(overlay.element.parentElement).toBe(document.body)
+      })
+
+      it('moves an open overlay into the new [up-overlays] element when the <body> is swapped', async function() {
+        htmlFixtureList('<div up-overlays></div>')
+        const overlay = await up.layer.open({ mode: 'modal', content: 'overlay content', animation: false })
+
+        // Need to pass { peel: false } since peeling would close the layer
+        await up.render('body', { document: '<body><div id="new-container" up-overlays></div></body>', layer: 'root', peel: false })
+
+        expect(overlay).toBeAlive()
+        expect(overlay.element.parentElement).toBe(document.querySelector('#new-container'))
+      })
+
+      it('moves an open overlay into the <body> when the [up-overlays] element is removed', async function() {
+        htmlFixtureList(`
+          <div id="wrapper">
+            <div up-overlays></div>
+          </div>
+        `)
+        const overlay = await up.layer.open({ mode: 'modal', content: 'overlay content', animation: false })
+
+        await up.render('#wrapper', { document: '<div id="wrapper"></div>', layer: 'root', peel: false })
+
+        expect(overlay).toBeAlive()
+        expect(overlay.element.parentElement).toBe(document.body)
       })
     })
   })

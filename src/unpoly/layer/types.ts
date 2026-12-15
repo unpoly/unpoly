@@ -23,6 +23,7 @@ export interface LayerConfig {
   popup: OverlayDefaults
   cover: OverlayDefaults
   foreignOverlaySelectors: string[]
+  overlayParentSelectors: string[]
 }
 
 /**

@@ -271,6 +271,8 @@ no matter how the overlay was closed.
 
 Modals, drawers and covers are appended to the `<body>`. This lets the selector use the child combinator (`>`),
 which is cheap for the browser to check, since it only looks at the body's children.
+If your layout has an `[up-overlays]` element, overlays are appended to that element instead.
+Then use `body:has([up-overlays] > :is(up-modal, up-drawer, up-cover))`.
 
 Popups are attached to the [viewport](/api/up-viewport) around the element that opened them,
 so they aren't always direct children of the `<body>`. To also match open popups, use `body:has(up-popup)`.
