@@ -291,6 +291,7 @@ export const api = {
     get front() { return layerStack.front },
     get count() { return layerStack.count },
     dismissOverlays(value?: unknown, options?: t.CloseLayerOptions): void { return layerStack.dismissOverlays(value, options) },
+    sync(): void { layerStack.sync() },
   },
 }
 

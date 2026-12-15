@@ -95,10 +95,11 @@ console.log(layer.context) // logs "{ message: 'Please select a contact' }"
 
 Synchronizes this layer with the rest of the page.
 
-For instance, a popup overlay will re-calculate its position arounds its anchoring element.
+For instance, a popup overlay will re-calculate its position around its anchoring element.
 
 You only need to call this method after DOM changes unknown to Unpoly have brought
 overlays out of alignment with the rest of the page.
+To sync all open overlays, call `up.layer.sync()`.
 
 @function up.Layer#sync
 @experimental

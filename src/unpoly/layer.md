@@ -1379,6 +1379,30 @@ Afterwards the only remaining layer will be the [root layer](/api/up.layer.root)
 
 -----
 
+# up.layer.sync()
+
+Brings all open overlays back in line with the page.
+
+Each [popup](/learn/overlays#layer-modes) moves back to the element that opened it.
+An overlay that was removed from the DOM is attached again. A popup whose opening element is gone is dismissed.
+
+Unpoly syncs overlays on its own after a fragment update removes elements. It also moves popups
+when the window is resized, or when the document or an element around a popup's opening element scrolls.
+You only need to call `up.layer.sync()` when your own code moves an element that opened a popup:
+
+```js
+let sidebar = document.querySelector('.sidebar')
+sidebar.classList.add('expanded') // moves the link that opened a popup
+up.layer.sync() // mark-line
+```
+
+To sync a single layer, call `up.Layer#sync()`.
+
+@function up.layer.sync
+@experimental
+
+-----
+
 # up.layer.accept()
 
 [Accepts](/learn/closing-overlays) the [current layer](/api/up.layer.current).
