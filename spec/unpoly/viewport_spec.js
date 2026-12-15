@@ -786,6 +786,11 @@ describe('up.viewport', function() {
 
           expect(document.scrollingElement.scrollTop).toBe(0)
 
+          // The browser fires scroll and scrollend events on the next frame. An earlier spec may have scrolled the
+          // document back to the top, or removed the fixtures it had scrolled to, without a frame since.
+          // We let those events fire now, so they don't resolve the promises for our own scroll.
+          await jasmine.waitAnimationFrames(1)
+
           const scrollStarted = new Promise((resolve) => document.addEventListener('scroll', resolve, { once: true }))
           const scrollEnded = new Promise((resolve) => document.addEventListener('scrollend', resolve, { once: true }))
           const finalScrollTop = 20000 - document.scrollingElement.clientHeight + 100
