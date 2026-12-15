@@ -38,7 +38,7 @@ up.modal = {
   },
 
   extract(target, html, options = {}) {
-    up.migrate.deprecated('up.modal.extract(target, document)', 'up.layer.open({ document, mode: "modal" })')
+    up.migrate.deprecated('up.modal.extract(target, document)', 'up.layer.open({ target, document, mode: "modal" })')
     return up.layer.open({ ...options, target, document: html, layer: 'new', mode: 'modal' })
   },
 

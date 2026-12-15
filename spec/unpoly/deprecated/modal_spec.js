@@ -27,7 +27,7 @@ if (up.migrate.loaded) {
         expect(up.layer.mode).toBe('modal')
         expect(up.layer.current).toHaveText('modal content')
         expect(warnSpy.calls.count()).toBe(1)
-        expect(warnSpy).toHaveBeenCalledWith(jasmine.stringContaining('up.modal.extract(target, document) has been deprecated'))
+        expect(warnSpy).toHaveBeenCalledWith('up.modal.extract(target, document) has been deprecated. Use up.layer.open({ target, document, mode: "modal" }) instead.')
       })
     })
 
