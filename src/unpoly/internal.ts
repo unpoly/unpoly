@@ -36,8 +36,8 @@ import {
 } from './form.js'
 import {
   compressNestedSteps, defaultNormalizeKeepHTML, deriveFailOptions, expandTargets, insertTemp,
-  parseTargetSteps, preprocessRenderOptions, provideNodes, resolveOrigin, ResponseDoc, SelectorTracker,
-  splitTarget, toFailKey, toSuccessKey, tryToTarget,
+  NO_MOTION, NO_PREVIEWS, parseTargetSteps, preprocessRenderOptions, provideNodes, resolveOrigin,
+  ResponseDoc, SelectorTracker, splitTarget, toFailKey, toSuccessKey, tryToTarget,
 } from './fragment.js'
 import {
   emitReset, isBeforeBoot, setClassName, startExtension, stopExtension,
@@ -174,6 +174,10 @@ export const api = {
     splitTarget,
     toSuccessKey,
     tryToTarget,
+    // No spec uses these presets. unpoly-demo spreads them into render options
+    // for its "No previews" and "No motion" toggles.
+    NO_MOTION,
+    NO_PREVIEWS,
 
     absolutize,
     focusedElementWithin,

@@ -19,8 +19,8 @@ import { destroyFragment } from './fragment/destroy_fragment.js'
 import { RenderJob } from './fragment/rendering/render_job.js'
 export { RenderJob }
 export {
-  chainCallbacks, deriveFailOptions, NO_INPUT_INTERFERENCE, NO_PREVIEWS, parseRenderCallback,
-  preprocessRenderOptions, renderCallbackAttr,
+  chainCallbacks, deriveFailOptions, NO_INPUT_INTERFERENCE, NO_MOTION, NO_PREVIEWS,
+  parseRenderCallback, preprocessRenderOptions, renderCallbackAttr,
 } from './fragment/rendering/render_options.js'
 import type { RenderResult } from './fragment/rendering/render_result.js'
 export { type RenderResult }
