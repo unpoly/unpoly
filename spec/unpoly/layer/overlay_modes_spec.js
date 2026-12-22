@@ -1094,7 +1094,7 @@ describe('PopupLayer', function() {
 
         // An origin near the bottom edge of the screen, with a popup too tall to fit below it.
         async function openTallPopupNearBottom(options = {}) {
-          const [origin] = htmlFixtureList('<a href="#" style="position: absolute; left: 30px; top: 700px">origin</a>')
+          const [origin] = htmlFixtureList(`<a href="#" style="position: absolute; left: 30px; top: ${up.internal.rootHeight() - 100}px">origin</a>`)
           const popup = await up.layer.open({ mode: 'popup', origin, content: '<div style="height: 200px">popup content</div>', animation: false, ...options })
           expectAnchored(popup, anchored)
           return { origin, popup }
@@ -1106,6 +1106,17 @@ describe('PopupLayer', function() {
           expect(popup.position).toBe('top')
           expect(popup.element).toHaveAttribute('position', 'top')
           expect(popup.element.getBoundingClientRect().bottom).toBeAround(origin.getBoundingClientRect().top, 1)
+          expect(popup.element.getBoundingClientRect().left).toBeAround(origin.getBoundingClientRect().left, 1)
+        })
+
+        it('opens below the origin when a { position: "top" } does not fit above it', async function() {
+          const [origin] = htmlFixtureList('<a href="#" style="position: absolute; left: 30px; top: 50px">origin</a>')
+          const popup = await up.layer.open({ mode: 'popup', origin, position: 'top', content: '<div style="height: 200px">popup content</div>', animation: false })
+          expectAnchored(popup, anchored)
+
+          expect(popup.position).toBe('bottom')
+          expect(popup.element).toHaveAttribute('position', 'bottom')
+          expect(popup.element.getBoundingClientRect().top).toBeAround(origin.getBoundingClientRect().bottom, 1)
           expect(popup.element.getBoundingClientRect().left).toBeAround(origin.getBoundingClientRect().left, 1)
         })
 
@@ -1151,8 +1162,9 @@ describe('PopupLayer', function() {
         })
 
         it('keeps its side when it does not fit on the opposite side either', async function() {
-          const [origin] = htmlFixtureList('<a href="#" style="position: absolute; left: 30px; top: 300px">origin</a>')
-          const popup = await up.layer.open({ mode: 'popup', origin, position: 'bottom', content: '<div style="height: 600px">popup content</div>', animation: false })
+          const screenHeight = up.internal.rootHeight()
+          const [origin] = htmlFixtureList(`<a href="#" style="position: absolute; left: 30px; top: ${screenHeight / 2}px">origin</a>`)
+          const popup = await up.layer.open({ mode: 'popup', origin, position: 'bottom', content: `<div style="height: ${screenHeight}px">popup content</div>`, animation: false })
           expectAnchored(popup, anchored)
 
           expect(popup.position).toBe('bottom')
@@ -1173,7 +1185,7 @@ describe('PopupLayer', function() {
 
         it('does not flip when the page scrolls after opening', async function() {
           const [_spacer, origin] = htmlFixtureList(`
-            <div style="height: 300px"></div>
+            <div style="height: 100px"></div>
             <a href="#">origin</a>
             <div style="height: 3000px"></div>
           `)
@@ -1182,7 +1194,7 @@ describe('PopupLayer', function() {
           expect(popup.position).toBe('bottom')
 
           // Now the popup has no room below the origin, but would fit above it.
-          up.viewport.root.scrollTop = origin.getBoundingClientRect().bottom - 700
+          up.viewport.root.scrollTop = origin.getBoundingClientRect().bottom - (up.internal.rootHeight() - 100)
           await jasmine.waitAnimationFrames(2)
 
           expect(popup.position).toBe('bottom')
@@ -1331,8 +1343,8 @@ describe('PopupLayer', function() {
         })
       })
 
-      describe('with { position: "bottom", align: "center"}', function() {
-        it('is positioned below the origin and grows equally to the left and right', function() {
+      describe('with { position: "top", align: "center"}', function() {
+        it('is positioned above the origin and grows equally to the left and right', function() {
           const { popupRect, originRect } = openCheckedPopup({ position: 'top', align: 'center' })
 
           expect(popupRect.left).toBe(originRect.left + (0.5 * (originRect.width - popupRect.width)))
