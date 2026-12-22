@@ -12,9 +12,9 @@ export function canJQuery(): boolean {
 }
 
 // Whether the browser can keep a popup at its anchor with CSS (see Tether).
-// We check the features that layer.sass uses, since Chrome 125 to 128 shipped some of them under other names.
+// We check the features that layer.sass uses. Tether still checks where the browser puts each popup.
 export const canAnchorPositioning = mockable(function canAnchorPositioning(): boolean {
-  return CSS.supports('top', 'anchor(bottom)') && CSS.supports('justify-self', 'anchor-center')
+  return CSS.supports('(top: anchor(inside)) and (justify-self: anchor-center)')
 })
 
 export function popCookie(name: string): string | undefined {
