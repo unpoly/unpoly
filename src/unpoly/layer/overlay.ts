@@ -584,21 +584,9 @@ class OverlayWithTether extends Overlay {
   }
 
   onContentSet(): void {
-    // When the page scrolls, some browsers don't move a popup that the browser keeps at an origin in another
-    // such popup (Safari 27, Chrome 145). Nor can JavaScript follow the other popup, whose box lags a frame
-    // behind while the page scrolls. So a popup opened from a popup follows its origin with JavaScript,
-    // and so does the popup it was opened from. That popup's own origin is never in a popup.
-    const originPopup = this._originPopup()
-    originPopup?._tether.followWithJS()
-    this._tether.start(this.element, { flip: this.flip, css: !originPopup })
+    this._tether.start(this.element, this.flip)
     // The popup may have flipped to the opposite side of its anchor.
     this.position = this._tether.position
-  }
-
-  // The popup that our origin sits in, if any.
-  _originPopup(): OverlayWithTether | undefined {
-    const originLayer = this.ancestors.find((layer) => layer.contains(this.origin!))
-    if (originLayer instanceof OverlayWithTether) return originLayer
   }
 
   onElementsRemoved(): void {

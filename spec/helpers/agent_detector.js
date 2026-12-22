@@ -13,10 +13,17 @@ window.AgentDetector = (function() {
 
   const isFirefox = () => match(/\bFirefox\b/)
 
+  // Whether this is Chrome (or another Chromium browser) with a major version below the given one.
+  const isChromeBefore = function(majorVersion) {
+    const version = match(/Chrome\/(\d+)/)?.[1]
+    return !!version && (Number(version) < majorVersion)
+  }
+
   return {
     isIE,
     isLegacyEdge,
     isSafari,
     isFirefox,
+    isChromeBefore,
   }
 })()

@@ -55,11 +55,10 @@ export class Tether {
   }
 
   // With a { flip }, the element may open on the opposite side of the anchor when it doesn't fit.
-  // With { css: false }, we follow the anchor with JavaScript, also where the browser could keep the element there.
-  start(element: HTMLElement, { flip, css }: { flip?: boolean | 'auto', css: boolean }): void {
+  start(element: HTMLElement, flip?: boolean | 'auto'): void {
     this._element = element
     this._readMargins()
-    if (css && canAnchorPositioning()) {
+    if (canAnchorPositioning()) {
       this._anchorWithCSS()
     } else {
       this._follow()
@@ -132,17 +131,11 @@ export class Tether {
   checkAnchored(): void {
     if (this._unanchor) {
       const { left, top } = this._distanceToTarget()
-      if (Math.hypot(left, top) > 1) this.followWithJS()
-    }
-  }
-
-  // Follows the anchor with JavaScript from now on, also when the browser kept the element at its anchor so far.
-  // Both ways compute the same position, so the element doesn't move.
-  followWithJS(): void {
-    if (this._unanchor) {
-      this._unanchor()
-      this._unanchor = undefined
-      this._follow()
+      if (Math.hypot(left, top) > 1) {
+        this._unanchor()
+        this._unanchor = undefined
+        this._follow()
+      }
     }
   }
 
