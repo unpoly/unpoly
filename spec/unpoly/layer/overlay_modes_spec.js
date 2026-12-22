@@ -1554,13 +1554,13 @@ describe('PopupLayer', function() {
         expect(popup.element.getBoundingClientRect().left).toBeAround(origin.getBoundingClientRect().left, 1)
       })
 
-      it('positions the popup with JavaScript when the stylesheet does not position .up-css-anchored popups, like an outdated unpoly.css', async function() {
+      it('positions the popup with JavaScript when a stylesheet keeps the browser from positioning .up-css-anchored popups', async function() {
         fixtureStyle('up-popup.up-css-anchored { position: static !important }')
         const [origin] = htmlFixtureList('<a href="#" style="position: absolute; left: 30px; top: 70px">origin</a>')
         const popup = await up.layer.open({ mode: 'popup', origin, content: 'popup content', animation: false })
 
         expectAnchored(popup, false)
-        expect(popup.element.style.position).toBe('absolute')
+        expect(getComputedStyle(popup.element).position).toBe('absolute')
         expect(popup.element.getBoundingClientRect().top).toBeAround(origin.getBoundingClientRect().bottom, 1)
         expect(popup.element.getBoundingClientRect().left).toBeAround(origin.getBoundingClientRect().left, 1)
       })

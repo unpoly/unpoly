@@ -251,6 +251,10 @@ up-popup
   // The small popup box looks better with a tighter padding.
   padding: 15px
 
+  // Tether moves the popup to its anchor with an inline left and top.
+  // While the browser keeps the popup at its anchor, .up-css-anchored makes it fixed instead.
+  position: absolute
+
   &[size=small]
     width: 180px
 
@@ -272,7 +276,7 @@ up-popup
 
 // Tether positions a popup at its anchor. While the browser can keep it there (CSS anchor positioning),
 // Tether gives the popup the internal .up-css-anchored class and a custom property with the anchor's name.
-// Otherwise Tether gives the popup an inline position: absolute, and moves it with JavaScript.
+// Otherwise Tether moves the absolutely positioned popup with JavaScript.
 //
 // Tether#_distanceToTarget() computes the same position in JavaScript. When you change one, change the other.
 // Tether checks that both agree, and positions the popup itself when they don't.

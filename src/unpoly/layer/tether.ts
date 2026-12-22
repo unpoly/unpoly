@@ -139,10 +139,9 @@ export class Tether {
     }
   }
 
-  // Without anchor positioning, we position the element absolutely, so it moves along when the document
-  // or the overlay viewport containing it scrolls. We sync on other moves.
+  // Without anchor positioning, the element is positioned absolutely (see layer.sass), so it moves along
+  // when the document or the overlay viewport containing it scrolls. We sync on other moves.
   _follow(): void {
-    this._element.style.position = 'absolute'
     this._setOffset(0, 0)
     this.sync()
     this._unbind = u.sequence(
