@@ -104,7 +104,7 @@ export class Tether {
     }
   }
 
-  // The browser keeps the element at its anchor, with no lag and through any move of the anchor.
+  // The browser keeps the element at its anchor, following it without lag through scrolling and layout changes.
   // The anchor gets a unique anchor-name, which a custom property passes on to the element. The .up-css-anchored
   // class then positions the element (see layer.sass).
   _anchorWithCSS(): void {
