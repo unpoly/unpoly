@@ -48,8 +48,6 @@ The options that an overlay copies onto itself. The layer config has defaults fo
 */
 export interface OverlayProps {
   class?: string
-  // Only popups flip.
-  flip?: boolean
   backdrop: boolean
   dismissLabel: string
   dismissARIALabel: string
@@ -83,6 +81,8 @@ export interface OverlayDefaults extends LayerDefaults, Partial<OverlayProps> {
   position?: 'top' | 'bottom' | 'left' | 'right'
   // Only popups have an alignment.
   align?: 'left' | 'right' | 'center' | 'top' | 'bottom'
+  // Only popups flip. We quietly treat true like 'auto'.
+  flip?: boolean | 'auto'
 }
 
 /**

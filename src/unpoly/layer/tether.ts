@@ -12,7 +12,7 @@ interface TetherOptions {
   anchor: HTMLElement
   align: string
   position: string
-  flip?: boolean
+  flip?: boolean | 'auto'
 }
 
 const OPPOSITE_SIDES: Record<string, string> = { top: 'bottom', bottom: 'top', left: 'right', right: 'left' }
@@ -22,7 +22,7 @@ export class Tether {
   declare _align: string
   // The side of the anchor where the element sits. A flip may change it when starting.
   declare position: string
-  declare _flip?: boolean
+  declare _flip?: boolean | 'auto'
   declare _alignAxis: 'horizontal' | 'vertical'
   declare _element: HTMLElement
   declare _unbind?: UnbindFunction

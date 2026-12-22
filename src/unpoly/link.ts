@@ -166,7 +166,7 @@ export function followOptions(link: e.ElementOrSelector, options?: RenderOptions
   parser.json('context')
   parser.string('mode')
   parser.string('align')
-  parser.boolean('flip')
+  parser.booleanOrString('flip')
   parser.string('position')
   parser.string('class')
   parser.string('size')

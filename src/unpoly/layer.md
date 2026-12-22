@@ -152,9 +152,11 @@ up.layer.config.overlay.mainTargets.unshift('.content')
 
   Inherits from `up.layer.config.overlay` and `up.layer.config.any`.
 
-@param {boolean} [config.popup.flip=true]
-  Whether a popup opens on the opposite side of its origin when it doesn't fit on the screen
-  at its position, but fits on the opposite side.
+@param {string|boolean} [config.popup.flip='auto']
+  Whether a popup may open on the opposite side of its origin.
+
+  With `'auto'`, a popup that doesn't fit on the screen at its position, but fits on the opposite side,
+  opens on the opposite side. With `false`, popups always open at their position.
   See [flipping popups](/learn/customizing-overlays#flipping).
 
   @experimental
@@ -307,9 +309,11 @@ console.log(layer.mode) // logs "modal"
     By default, popups above or below the origin align their left edges,
     and popups left or right of the origin align their top edges.
 
-  @param {boolean} [options.flip=true]
-    For **popups**, whether to open on the opposite side of the origin when the popup doesn't fit on
-    the screen at its `{ position }`, but fits on the opposite side.
+  @param {string|boolean} [options.flip='auto']
+    For **popups**, whether the popup may open on the opposite side of the origin.
+
+    With `'auto'`, a popup that doesn't fit on the screen at its `{ position }`, but fits on the opposite side,
+    opens on the opposite side. With `false`, the popup always opens at its `{ position }`.
     See [flipping popups](/learn/customizing-overlays#flipping).
 
     Defaults to `up.layer.config.popup.flip`.
@@ -765,7 +769,7 @@ This form will show error messages from a [failed submission](/learn/error-respo
   @param [up-align]
     @like up.layer.open/options.align
 
-  @param [up-flip='true']
+  @param [up-flip='auto']
     @like up.layer.open/options.flip
 
 @section Request

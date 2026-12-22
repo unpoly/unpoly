@@ -1129,6 +1129,12 @@ describe('PopupLayer', function() {
           expect(popup.element.getBoundingClientRect().top).toBeAround(origin.getBoundingClientRect().top, 1)
         })
 
+        it("flips with { flip: true }, like with the default 'auto' (from an [up-flip] attribute without a value)", async function() {
+          const { popup } = await openTallPopupNearBottom({ position: 'bottom', flip: true })
+
+          expect(popup.position).toBe('top')
+        })
+
         it('keeps its side with { flip: false }', async function() {
           const { origin, popup } = await openTallPopupNearBottom({ position: 'bottom', flip: false })
 

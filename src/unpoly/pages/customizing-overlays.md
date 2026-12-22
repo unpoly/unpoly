@@ -136,6 +136,7 @@ up-popup[position=top] {
 }
 ```
 
+Popups flip by default, with a `{ flip }` option of `'auto'`.
 To keep a popup on its side, set an `[up-flip="false"]` attribute on the opening link,
 or pass `{ flip: false }` to `up.layer.open()`. To disable flipping for all popups, configure `up.layer.config.popup.flip = false`.
 

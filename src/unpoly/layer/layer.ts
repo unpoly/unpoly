@@ -58,6 +58,7 @@ export class Layer {
   declare size?: string
   declare position?: string
   declare align?: string
+  declare flip?: boolean | 'auto'
 
   constructor(options: t.LayerOptions = {}) {
     // Like a default parameter, a default only replaces an undefined option.

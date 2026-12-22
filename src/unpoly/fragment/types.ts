@@ -125,7 +125,7 @@ export interface RenderOptions {
   class?: string
   position?: string
   align?: string
-  flip?: boolean
+  flip?: boolean | 'auto'
   dismissible?: boolean | string | string[]
   dismissLabel?: string
   dismissARIALabel?: string
