@@ -144,11 +144,12 @@ or pass `{ flip: false }` to `up.layer.open()`. To disable flipping for all popu
 
 In browsers that support [CSS anchor positioning](https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_anchor_positioning),
 the browser keeps a popup at its origin. The popup follows without lag when the page or an element around the origin scrolls,
-and when the origin moves for any other reason, like an animation or your own code. A popup opened from a fixed navigation bar
-stays at the bar while the page scrolls.
+and when the layout changes, like content inserted above the origin or an element resizing. A popup opened from a fixed
+navigation bar stays at the bar while the page scrolls.
 
-Other browsers position popups with JavaScript. Unpoly then moves a popup when the window is resized, or when the page or an
-element around the origin scrolls. When your own code moves the origin, call `up.layer.sync()`.
+Where the browser can't follow the origin, and in other browsers, Unpoly positions popups with JavaScript. It then moves a popup
+when the window is resized, or when the page or an element around the origin scrolls.
+After your own code moves the origin, call `up.layer.sync()`. This is right in every browser.
 
 While the browser positions a popup, the popup doesn't make the page longer. A popup that fits neither above nor below
 its origin can be cut off at the edge of the screen. Give long popups a `max-height` with `overflow-y: auto`:

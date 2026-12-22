@@ -1412,9 +1412,11 @@ An overlay that was removed from the DOM is attached again. A popup whose openin
 Unpoly syncs overlays on its own after a fragment update removes elements.
 
 In browsers that support [CSS anchor positioning](/learn/customizing-overlays#following-the-origin),
-the browser keeps each popup at the element that opened it, however that element moves. These popups never need a sync.
-In other browsers, Unpoly moves popups when the window is resized, or when the document or an element around a popup's
-opening element scrolls. You only need to call `up.layer.sync()` when your own code moves an element that opened a popup:
+the browser keeps each popup at the element that opened it. It follows that element through scrolling and layout changes,
+like content inserted above it or an element resizing.
+Where the browser can't, and in other browsers, Unpoly positions popups with JavaScript. It moves them when the window
+is resized, or when the document or an element around a popup's opening element scrolls.
+After your own code moves an element that opened a popup, call `up.layer.sync()`. This is right in every browser:
 
 ```js
 let sidebar = document.querySelector('.sidebar')
