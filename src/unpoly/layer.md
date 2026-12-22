@@ -1386,9 +1386,12 @@ Brings all open overlays back in line with the page.
 Each [popup](/learn/overlays#layer-modes) moves back to the element that opened it.
 An overlay that was removed from the DOM is attached again. A popup whose opening element is gone is dismissed.
 
-Unpoly syncs overlays on its own after a fragment update removes elements. It also moves popups
-when the window is resized, or when the document or an element around a popup's opening element scrolls.
-You only need to call `up.layer.sync()` when your own code moves an element that opened a popup:
+Unpoly syncs overlays on its own after a fragment update removes elements.
+
+In browsers that support [CSS anchor positioning](/learn/customizing-overlays#following-the-origin),
+the browser keeps each popup at the element that opened it, however that element moves. These popups never need a sync.
+In other browsers, Unpoly moves popups when the window is resized, or when the document or an element around a popup's
+opening element scrolls. You only need to call `up.layer.sync()` when your own code moves an element that opened a popup:
 
 ```js
 let sidebar = document.querySelector('.sidebar')

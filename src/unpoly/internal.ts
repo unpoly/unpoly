@@ -27,7 +27,7 @@ import {
 } from './element.js'
 import { OptionsParser } from './element/options_parser.js'
 import { Config, newConfig } from './util/config.js'
-import { assertConfirmed, popCookie, submitForm } from './browser.js'
+import { assertConfirmed, canAnchorPositioning, popCookie, submitForm } from './browser.js'
 import { guard, guardFn, NotImplemented } from './error.js'
 import { assertEmitted, isSyntheticClick, parseEmitArgs, UpEventListener } from './event.js'
 import {
@@ -102,6 +102,7 @@ export const api = {
     mockable,
 
     assertConfirmed,
+    canAnchorPositioning,
     popCookie,
     submitForm,
 

@@ -598,7 +598,11 @@ class OverlayWithTether extends Overlay {
     if (this._tether.isAlive()) {
       // A swapping of <body> or of our parent element might have removed our element from the DOM,
       // so we attach it again. We look up the parent again, since it might be a new element.
-      if (!isAlive(this.element)) this._getParentElement().append(this.element)
+      if (!isAlive(this.element)) {
+        this._getParentElement().append(this.element)
+        // The browser may not accept the anchor from the new parent.
+        this._tether.checkAnchored()
+      }
       // The fragment update might have moved elements around.
       // This is a good moment to sync our position relative to the anchor.
       this._tether.sync()

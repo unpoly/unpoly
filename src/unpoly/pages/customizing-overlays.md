@@ -115,6 +115,16 @@ and popups left or right of the origin align their top edges. Any other combinat
 
 To change the default for all popups, configure `up.layer.config.popup.position` and `up.layer.config.popup.align`.
 
+### Following the origin {#following-the-origin}
+
+In browsers that support [CSS anchor positioning](https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_anchor_positioning),
+the browser keeps a popup at its origin. The popup follows without lag when the page or an element around the origin scrolls,
+and when the origin moves for any other reason, like an animation or your own code. A popup opened from a fixed navigation bar
+stays at the bar while the page scrolls.
+
+Other browsers position popups with JavaScript. Unpoly then moves a popup when the window is resized, or when the page or an
+element around the origin scrolls. When your own code moves the origin, call `up.layer.sync()`.
+
 
 Drawer position {#drawer-position}
 ---------------

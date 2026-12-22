@@ -165,18 +165,21 @@ describe('up.layer', function() {
 
     describe('up.layer.sync()', function() {
 
-      it('moves a popup back to its origin after JavaScript moved the origin', async function() {
-        const [origin] = htmlFixtureList('<a href="#" style="position: absolute; left: 30px; top: 70px">origin</a>')
-        const popup = await up.layer.open({ mode: 'popup', origin, position: 'bottom', align: 'left', content: 'popup content', animation: false })
+      // With CSS anchor positioning, the popup follows its origin without a sync.
+      describeFallback('canAnchorPositioning', function() {
+        it('moves a popup back to its origin after JavaScript moved the origin', async function() {
+          const [origin] = htmlFixtureList('<a href="#" style="position: absolute; left: 30px; top: 70px">origin</a>')
+          const popup = await up.layer.open({ mode: 'popup', origin, position: 'bottom', align: 'left', content: 'popup content', animation: false })
 
-        origin.style.left = '130px'
-        origin.style.top = '170px'
-        expect(popup.element.getBoundingClientRect().left).not.toBeAround(origin.getBoundingClientRect().left, 1)
+          origin.style.left = '130px'
+          origin.style.top = '170px'
+          expect(popup.element.getBoundingClientRect().left).not.toBeAround(origin.getBoundingClientRect().left, 1)
 
-        up.layer.sync()
+          up.layer.sync()
 
-        expect(popup.element.getBoundingClientRect().left).toBeAround(origin.getBoundingClientRect().left, 1)
-        expect(popup.element.getBoundingClientRect().top).toBeAround(origin.getBoundingClientRect().bottom, 1)
+          expect(popup.element.getBoundingClientRect().left).toBeAround(origin.getBoundingClientRect().left, 1)
+          expect(popup.element.getBoundingClientRect().top).toBeAround(origin.getBoundingClientRect().bottom, 1)
+        })
       })
 
       it('re-attaches an overlay that was removed from the DOM', async function() {

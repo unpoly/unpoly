@@ -1,6 +1,21 @@
 const u = up.util
 const e = up.element
 
+// Groups examples for popups that the browser keeps at their origin with CSS anchor positioning.
+// A browser without it skips them. Use describeFallback('canAnchorPositioning') for the JavaScript fallback.
+function describeAnchored(examples) {
+  describe('with CSS anchor positioning', function() {
+    beforeEach(function() {
+      if (!up.internal.canAnchorPositioning()) pending('This browser has no CSS anchor positioning')
+    })
+    examples()
+  })
+}
+
+function expectAnchored(popup, anchored) {
+  expect(popup.element.classList.contains('up-css-anchored')).toBe(anchored)
+}
+
 describe('OverlayWithViewport', function() {
   describe('preservation of overlays during fragment changes', function() {
 
@@ -638,37 +653,77 @@ describe('OverlayWithTether', function() {
       expect(dismissedListener).toHaveBeenCalledWith(popup, ':detached')
     })
 
-    it('re-attaches the overlay to the new <body> when the <body> is swapped, but its anchor is kept', async function() {
-      const [opener] = htmlFixtureList('<a href="#" id="opener" up-keep>opener</a>')
-      const popup = await up.layer.open({ origin: opener, mode: 'popup', position: 'bottom', align: 'left', animation: false })
+    // Examples for both ways to position a popup. They check which way is active.
+    function reattachExamples(anchored) {
 
-      // Need to pass { peel: false } since peeling would close the layer
-      await up.render('body', { document: '<body><a href="#" id="opener" up-keep>opener</a></body>', layer: 'root', peel: false })
+      it('re-attaches the overlay to the new <body> when the <body> is swapped, but its anchor is kept', async function() {
+        const [opener] = htmlFixtureList('<a href="#" id="opener" up-keep>opener</a>')
+        const popup = await up.layer.open({ origin: opener, mode: 'popup', position: 'bottom', align: 'left', animation: false })
+        expectAnchored(popup, anchored)
 
-      expect(opener).toBeAttached()
-      expect(popup).toBeAlive()
-      expect(popup.element.parentElement).toBe(document.body)
-      expect(popup.element.getBoundingClientRect().top).toBeAround(opener.getBoundingClientRect().bottom, 1)
-      expect(popup.element.getBoundingClientRect().left).toBeAround(opener.getBoundingClientRect().left, 1)
+        // Need to pass { peel: false } since peeling would close the layer
+        await up.render('body', { document: '<body><a href="#" id="opener" up-keep>opener</a></body>', layer: 'root', peel: false })
+
+        expect(opener).toBeAttached()
+        expect(popup).toBeAlive()
+        expectAnchored(popup, anchored)
+        expect(popup.element.parentElement).toBe(document.body)
+        expect(popup.element.getBoundingClientRect().top).toBeAround(opener.getBoundingClientRect().bottom, 1)
+        expect(popup.element.getBoundingClientRect().left).toBeAround(opener.getBoundingClientRect().left, 1)
+      })
+
+      it('re-attaches the overlay to a new [up-overlays] element when its parent is replaced, and keeps it at its anchor', async function() {
+        const [_spacer, opener] = htmlFixtureList(`
+          <div style="height: 50px"></div>
+          <a href="#">opener</a>
+          <div id="wrapper">
+            <div up-overlays></div>
+          </div>
+        `)
+        const popup = await up.layer.open({ origin: opener, mode: 'popup', position: 'bottom', align: 'left', animation: false })
+        expect(popup.element.parentElement).toMatchSelector('[up-overlays]')
+        expectAnchored(popup, anchored)
+
+        await up.render('#wrapper', { document: '<div id="wrapper"><div id="new-container" up-overlays></div></div>', layer: 'root', peel: false })
+
+        expect(popup).toBeAlive()
+        expectAnchored(popup, anchored)
+        expect(popup.element.parentElement).toBe(document.querySelector('#new-container'))
+        expect(popup.element.getBoundingClientRect().top).toBeAround(opener.getBoundingClientRect().bottom, 1)
+        expect(popup.element.getBoundingClientRect().left).toBeAround(opener.getBoundingClientRect().left, 1)
+      })
+    }
+
+    describeAnchored(function() {
+
+      reattachExamples(true)
+
+      it('positions the popup with JavaScript when the browser cannot keep it at its anchor from the new parent', async function() {
+        const [origin] = htmlFixtureList(`
+          <a href="#" style="position: absolute; left: 30px; top: 70px">origin</a>
+          <div id="wrapper"><div up-overlays></div></div>
+        `)
+        const popup = await up.layer.open({ origin, mode: 'popup', animation: false })
+        expectAnchored(popup, true)
+
+        // A transformed element around the popup prevents anchoring.
+        await up.render('#wrapper', {
+          document: '<div id="wrapper" style="transform: translateX(0)"><div id="new-container" up-overlays></div></div>',
+          layer: 'root',
+          peel: false
+        })
+
+        expect(popup).toBeAlive()
+        expect(popup.element.parentElement).toBe(document.querySelector('#new-container'))
+        expectAnchored(popup, false)
+        expect(getComputedStyle(origin).anchorName).toBe('none')
+        expect(popup.element.getBoundingClientRect().top).toBeAround(origin.getBoundingClientRect().bottom, 1)
+        expect(popup.element.getBoundingClientRect().left).toBeAround(origin.getBoundingClientRect().left, 1)
+      })
     })
 
-    it('re-attaches the overlay to a new [up-overlays] element when its parent is replaced, and keeps it at its anchor', async function() {
-      const [_spacer, opener] = htmlFixtureList(`
-        <div style="height: 50px"></div>
-        <a href="#">opener</a>
-        <div id="wrapper">
-          <div up-overlays></div>
-        </div>
-      `)
-      const popup = await up.layer.open({ origin: opener, mode: 'popup', position: 'bottom', align: 'left', animation: false })
-      expect(popup.element.parentElement).toMatchSelector('[up-overlays]')
-
-      await up.render('#wrapper', { document: '<div id="wrapper"><div id="new-container" up-overlays></div></div>', layer: 'root', peel: false })
-
-      expect(popup).toBeAlive()
-      expect(popup.element.parentElement).toBe(document.querySelector('#new-container'))
-      expect(popup.element.getBoundingClientRect().top).toBeAround(opener.getBoundingClientRect().bottom, 1)
-      expect(popup.element.getBoundingClientRect().left).toBeAround(opener.getBoundingClientRect().left, 1)
+    describeFallback('canAnchorPositioning', function() {
+      reattachExamples(false)
     })
 
     it('does not call destructors within the overlay when the <body> is swapped, but its anchor is kept', async function() {
@@ -956,385 +1011,558 @@ describe('PopupLayer', function() {
       return { origin, popup, popupRect, originRect }
     }
 
-    it('repositions when the window is resized', async function() {
-      const { origin, popup } = openPopup()
+    // Examples for both ways to position a popup. They check which way is active.
+    function examplesForEitherWay(anchored) {
 
-      origin.style.left = '85px'
-      expect(popup.element.style.left).not.toBe(origin.style.left)
+      // Opens a popup like openPopup(), and checks which way positions it.
+      const openCheckedPopup = function(popupOptions) {
+        const result = openPopup(popupOptions)
+        expectAnchored(result.popup, anchored)
+        return result
+      }
 
-      up.emit(window, 'resize')
-      await jasmine.waitAnimationFrames(1)
-
-      expect(popup.element.style.left).toBe(origin.style.left)
-    })
-
-    it('repositions only once when the window is resized multiple times within a frame', async function() {
-      openPopup()
-      const syncSpy = spyOn(up.internal.Tether.prototype, 'sync').and.callThrough()
-
-      up.emit(window, 'resize')
-      up.emit(window, 'resize')
-      up.emit(window, 'resize')
-      await jasmine.waitAnimationFrames(1)
-
-      expect(syncSpy.calls.count()).toBe(1)
-    })
-
-    it('follows its origin when a scrolling container around the origin scrolls', async function() {
-      const [container, origin] = htmlFixtureList(`
-        <div style="height: 100px; overflow-y: scroll">
-          <a href="#">origin</a>
-          <div style="height: 1000px"></div>
-        </div>
-      `)
-      const popup = await up.layer.open({ mode: 'popup', origin, content: 'popup content', animation: false })
-      const originTopBefore = origin.getBoundingClientRect().top
-      const popupTopBefore = popup.element.getBoundingClientRect().top
-
-      container.scrollTop = 30
-      // The scroll event comes with the next frame, which schedules a sync for the frame after that.
-      await jasmine.waitAnimationFrames(2)
-
-      expect(origin.getBoundingClientRect().top).toBeAround(originTopBefore - 30, 1)
-      expect(popup.element.getBoundingClientRect().top).toBeAround(popupTopBefore - 30, 1)
-    })
-
-    it('follows an origin in a fixed element when the page scrolls', async function() {
-      const [_fixedBar, origin] = htmlFixtureList(`
-        <div style="position: fixed; top: 10px; left: 10px">
-          <a href="#">origin</a>
-        </div>
-        <div style="height: 3000px"></div>
-      `)
-      const popup = await up.layer.open({ mode: 'popup', origin, content: 'popup content', animation: false })
-      const popupTopBefore = popup.element.getBoundingClientRect().top
-
-      up.viewport.root.scrollTop = 100
-      await jasmine.waitAnimationFrames(2)
-
-      expect(up.viewport.root.scrollTop).toBe(100)
-      expect(popup.element.getBoundingClientRect().top).toBeAround(popupTopBefore, 1)
-    })
-
-    describe('when the popup already moves with its origin', function() {
-
-      // Scrolling the page or an overlay's viewport moves the popup along with its origin.
-      // We still sync, but must not write the same position again on every frame.
-      // We spy on the write itself, since a browser may not report an unchanged value as a mutation.
-      async function expectNoRewriteWhileScrolling(popup, origin, viewport) {
-        const syncSpy = spyOn(up.internal.Tether.prototype, 'sync').and.callThrough()
-        const setPropertySpy = spyOn(popup.element.style, 'setProperty').and.callThrough()
+      it('follows its origin when a scrolling container around the origin scrolls', async function() {
+        const [container, origin] = htmlFixtureList(`
+          <div style="height: 100px; overflow-y: scroll">
+            <a href="#">origin</a>
+            <div style="height: 1000px"></div>
+          </div>
+        `)
+        const popup = await up.layer.open({ mode: 'popup', origin, content: 'popup content', animation: false })
+        expectAnchored(popup, anchored)
         const originTopBefore = origin.getBoundingClientRect().top
         const popupTopBefore = popup.element.getBoundingClientRect().top
 
-        viewport.scrollTop = 100
+        container.scrollTop = 30
+        // The scroll event comes with the next frame, which schedules a sync for the frame after that.
         await jasmine.waitAnimationFrames(2)
 
-        expect(syncSpy).toHaveBeenCalled()
-        expect(origin.getBoundingClientRect().top).toBeAround(originTopBefore - 100, 1)
-        expect(popup.element.getBoundingClientRect().top).toBeAround(popupTopBefore - 100, 1)
-        expect(setPropertySpy).not.toHaveBeenCalled()
-      }
+        expect(origin.getBoundingClientRect().top).toBeAround(originTopBefore - 30, 1)
+        expect(popup.element.getBoundingClientRect().top).toBeAround(popupTopBefore - 30, 1)
+      })
 
-      it('does not rewrite its position while the page scrolls', async function() {
-        const [origin] = htmlFixtureList(`
-          <a href="#">origin</a>
+      it('follows an origin in a fixed element when the page scrolls', async function() {
+        const [_fixedBar, origin] = htmlFixtureList(`
+          <div style="position: fixed; top: 10px; left: 10px">
+            <a href="#">origin</a>
+          </div>
           <div style="height: 3000px"></div>
         `)
         const popup = await up.layer.open({ mode: 'popup', origin, content: 'popup content', animation: false })
+        expectAnchored(popup, anchored)
+        const popupTopBefore = popup.element.getBoundingClientRect().top
 
-        await expectNoRewriteWhileScrolling(popup, origin, up.viewport.root)
+        up.viewport.root.scrollTop = 100
+        await jasmine.waitAnimationFrames(2)
+
+        expect(up.viewport.root.scrollTop).toBe(100)
+        expect(popup.element.getBoundingClientRect().top).toBeAround(popupTopBefore, 1)
       })
 
-      it('does not rewrite its position while the page scrolls, when its origin sits at fractional pixels', async function() {
-        const [origin] = htmlFixtureList(`
-          <a href="#" style="display: inline-block; margin: 7.71px 10.33px; width: 50.37px">origin</a>
-          <div style="height: 3000px"></div>
+      it('keeps its width when its origin is near the right edge of the screen', async function() {
+        const [origin] = htmlFixtureList('<a href="#" style="position: absolute; right: 10px; top: 50px">origin</a>')
+        const popup = await up.layer.open({ mode: 'popup', origin, size: 'medium', content: 'popup content', animation: false })
+        expectAnchored(popup, anchored)
+
+        const popupRect = popup.element.getBoundingClientRect()
+        expect(popupRect.width).toBe(300)
+        expect(popupRect.left).toBeAround(origin.getBoundingClientRect().left, 1)
+      })
+
+      it('stays visible when its origin is scrolled out of view within an element around it', async function() {
+        const [container, origin] = htmlFixtureList(`
+          <div style="position: absolute; top: 300px; left: 0; height: 100px; overflow-y: scroll">
+            <a href="#">origin</a>
+            <div style="height: 1000px"></div>
+          </div>
         `)
-        const popup = await up.layer.open({ mode: 'popup', origin, align: 'center', content: 'popup content', animation: false })
+        const popup = await up.layer.open({ mode: 'popup', origin, content: 'popup content', animation: false })
+        expectAnchored(popup, anchored)
 
-        await expectNoRewriteWhileScrolling(popup, origin, up.viewport.root)
+        container.scrollTop = 60
+        await jasmine.waitAnimationFrames(2)
+
+        expect(origin.getBoundingClientRect().bottom).toBeLessThan(container.getBoundingClientRect().top)
+        const popupRect = popup.element.getBoundingClientRect()
+        expect(popupRect.top).toBeAround(origin.getBoundingClientRect().bottom, 1)
+        const elementInPopup = document.elementFromPoint(popupRect.left + 5, popupRect.top + 5)
+        expect(popup.element.contains(elementInPopup)).toBe(true)
       })
 
-      it('does not rewrite its position while the viewport of the modal it was opened from scrolls', async function() {
-        const modal = await up.layer.open({
-          mode: 'modal',
-          content: '<a href="#" id="origin">origin</a><div style="height: 3000px"></div>',
-          animation: false,
+      describe('with { position: "right" } but no { align }', function() {
+        it('is positioned to the right of the origin, with top edges aligned', function() {
+          const { popup, popupRect, originRect } = openCheckedPopup({ position: 'right' })
+
+          expect(popupRect.left).toBe(originRect.right)
+          expect(popupRect.top).toBe(originRect.top)
+          expect(popup.align).toBe('top')
         })
-        const origin = modal.element.querySelector('#origin')
+      })
+
+      describe('with { position: "left" } but no { align }', function() {
+        it('is positioned to the left of the origin, with top edges aligned', function() {
+          const { popup, popupRect, originRect } = openCheckedPopup({ position: 'left' })
+
+          expect(popupRect.right).toBe(originRect.left)
+          expect(popupRect.top).toBe(originRect.top)
+          expect(popup.align).toBe('top')
+        })
+      })
+
+      describe('with { position: "top" } but no { align }', function() {
+        it('is positioned above the origin, with left edges aligned', function() {
+          const { popup, popupRect, originRect } = openCheckedPopup({ position: 'top' })
+
+          expect(popupRect.bottom).toBe(originRect.top)
+          expect(popupRect.left).toBe(originRect.left)
+          expect(popup.align).toBe('left')
+        })
+      })
+
+      it('uses a configured up.layer.config.popup.align for a top or bottom position', function() {
+        up.layer.config.popup.align = 'right'
+        const { popupRect, originRect } = openCheckedPopup({ position: 'bottom' })
+
+        expect(popupRect.top).toBe(originRect.bottom)
+        expect(popupRect.right).toBe(originRect.right)
+      })
+
+      it('throws an error for an { align } that does not fit the { position }', async function() {
+        const [origin] = htmlFixtureList('<a href="#">opener</a>')
+        const promise = up.layer.open({ mode: 'popup', origin, content: 'popup content', position: 'right', align: 'left' })
+
+        await expectAsync(promise).toBeRejectedWith(jasmine.objectContaining({ message: jasmine.stringMatching(/Invalid tether constraints/) }))
+      })
+
+      describe('with { position: "bottom", align: "left" }', function() {
+
+        it('is positioned below the origin and grows from the left origin edge to the right', function() {
+          const { popupRect, originRect } = openCheckedPopup({ position: 'bottom', align: 'left' })
+
+          expect(popupRect.left).toBe(originRect.left)
+          expect(popupRect.top).toBe(originRect.bottom)
+        })
+
+        it("is shifted by the popup's top and left margins", function() {
+          setPopupMargin({ top: 10, left: 20 })
+          const { popupRect, originRect } = openCheckedPopup({ position: 'bottom', align: 'left' })
+
+          expect(popupRect.left).toBe(originRect.left + 20)
+          expect(popupRect.top).toBe(originRect.bottom + 10)
+        })
+      })
+
+      describe('with { position: "bottom", align: "right" }', function() {
+
+        it('is positioned below the origin and grows from the right origin edge to the left', function() {
+          const { popupRect, originRect } = openCheckedPopup({ position: 'bottom', align: 'right' })
+
+          expect(popupRect.left).toBe((originRect.left + originRect.width) - popupRect.width)
+          expect(popupRect.top).toBe(originRect.bottom)
+        })
+
+        it("is shifted by the popup's top and right margins", function() {
+          setPopupMargin({ top: 10, right: 20 })
+          const { popupRect, originRect } = openCheckedPopup({ position: 'bottom', align: 'right' })
+
+          expect(popupRect.left).toBe((originRect.left + originRect.width) - popupRect.width - 20)
+          expect(popupRect.top).toBe(originRect.bottom + 10)
+        })
+
+        it('left-aligns text inside the popup (bugfix)', function() {
+          const { popup } = openCheckedPopup({ position: 'bottom', align: 'right' })
+
+          expect(getComputedStyle(popup.element).textAlign).toBe('left')
+        })
+      })
+
+      describe('with { position: "bottom", align: "center"}', function() {
+        it('is positioned below the origin and grows equally to the left and right', function() {
+          const { popupRect, originRect } = openCheckedPopup({ position: 'bottom', align: 'center' })
+
+          expect(popupRect.left).toBe(originRect.left + (0.5 * (originRect.width - popupRect.width)))
+          expect(popupRect.top).toBe(originRect.bottom)
+        })
+
+        it('centers its margin box, so unequal left and right margins shift the popup', function() {
+          setPopupMargin({ left: 30, right: 10 })
+          const { popupRect, originRect } = openCheckedPopup({ position: 'bottom', align: 'center' })
+
+          expect(popupRect.left).toBeAround(originRect.left + (0.5 * (originRect.width - popupRect.width)) + 10, 0.5)
+          expect(popupRect.top).toBe(originRect.bottom)
+        })
+      })
+
+      describe('with { position: "top", align: "left" }', function() {
+
+        it('is positioned above the origin and grows from the left origin edge to the right', function() {
+          const { popupRect, originRect } = openCheckedPopup({ position: 'top', align: 'left' })
+
+          expect(popupRect.left).toBe(originRect.left)
+          expect(popupRect.bottom).toBe(originRect.top)
+        })
+
+        it("is shifted by the popup's bottom and left margins", function() {
+          setPopupMargin({ bottom: 10, left: 20 })
+          const { popupRect, originRect } = openCheckedPopup({ position: 'top', align: 'left' })
+
+          expect(popupRect.left).toBe(originRect.left + 20)
+          expect(popupRect.bottom).toBe(originRect.top - 10)
+        })
+      })
+
+      describe('with { position: "top", align: "right" }', function() {
+
+        it('is positioned above the origin and grows from the right origin edge to the left', function() {
+          const { popupRect, originRect } = openCheckedPopup({ position: 'top', align: 'right' })
+
+          expect(popupRect.left).toBe((originRect.left + originRect.width) - popupRect.width)
+          expect(popupRect.bottom).toBe(originRect.top)
+        })
+
+        it("is shifted by the popup's bottom and right margins", function() {
+          setPopupMargin({ bottom: 10, right: 20 })
+          const { popupRect, originRect } = openCheckedPopup({ position: 'top', align: 'right' })
+
+          expect(popupRect.left).toBe((originRect.left + originRect.width) - popupRect.width - 20)
+          expect(popupRect.bottom).toBe(originRect.top - 10)
+        })
+      })
+
+      describe('with { position: "bottom", align: "center"}', function() {
+        it('is positioned below the origin and grows equally to the left and right', function() {
+          const { popupRect, originRect } = openCheckedPopup({ position: 'top', align: 'center' })
+
+          expect(popupRect.left).toBe(originRect.left + (0.5 * (originRect.width - popupRect.width)))
+          expect(popupRect.bottom).toBe(originRect.top)
+        })
+      })
+
+
+      describe('with { position: "right", align: "top" }', function() {
+
+        it('is positioned to the right of the origin and grows from the top origin edge to the bottom', function() {
+          const { popupRect, originRect } = openCheckedPopup({ position: 'right', align: 'top' })
+
+          expect(popupRect.left).toBe(originRect.right)
+          expect(popupRect.top).toBe(originRect.top)
+        })
+
+        it("is shifted by the popup's top and left margins", function() {
+          setPopupMargin({ top: 10, left: 20 })
+          const { popupRect, originRect } = openCheckedPopup({ position: 'right', align: 'top' })
+
+          expect(popupRect.left).toBe(originRect.right + 20)
+          expect(popupRect.top).toBe(originRect.top + 10)
+        })
+      })
+
+      describe('with { position: "right", align: "bottom" }', function() {
+
+        it('is positioned to the right of the origin and grows from the bottom origin edge to the top', function() {
+          const { popupRect, originRect } = openCheckedPopup({ position: 'right', align: 'bottom' })
+
+          expect(popupRect.left).toBe(originRect.right)
+          expect(popupRect.bottom).toBe(originRect.bottom)
+        })
+
+        it("is shifted by the popup's bottom and left margins", function() {
+          setPopupMargin({ bottom: 10, left: 20 })
+          const { popupRect, originRect } = openCheckedPopup({ position: 'right', align: 'bottom' })
+
+          expect(popupRect.left).toBe(originRect.right + 20)
+          expect(popupRect.bottom).toBe(originRect.bottom - 10)
+        })
+      })
+
+      describe('with { position: "right", align: "center"}', function() {
+        it('is positioned to the right of the origin and grows equally to the top and bottom', function() {
+          const { popupRect, originRect } = openCheckedPopup({ position: 'right', align: 'center' })
+
+          expect(popupRect.left).toBe(originRect.right)
+          expect(popupRect.top).toBe(originRect.top + (0.5 * (originRect.height - popupRect.height)))
+        })
+
+        it('centers its margin box, so unequal top and bottom margins shift the popup', function() {
+          setPopupMargin({ top: 30, bottom: 10 })
+          const { popupRect, originRect } = openCheckedPopup({ position: 'right', align: 'center' })
+
+          expect(popupRect.left).toBe(originRect.right)
+          expect(popupRect.top).toBeAround(originRect.top + (0.5 * (originRect.height - popupRect.height)) + 10, 0.5)
+        })
+      })
+
+
+      describe('with { position: "left", align: "top" }', function() {
+
+        it('is positioned to the left of the origin and grows from the top origin edge to the bottom', function() {
+          const { popupRect, originRect } = openCheckedPopup({ position: 'left', align: 'top' })
+
+          expect(popupRect.right).toBe(originRect.left)
+          expect(popupRect.top).toBe(originRect.top)
+        })
+
+        it("is shifted by the popup's top and right margins", function() {
+          setPopupMargin({ top: 10, right: 20 })
+          const { popupRect, originRect } = openCheckedPopup({ position: 'left', align: 'top' })
+
+          expect(popupRect.right).toBe(originRect.left - 20)
+          expect(popupRect.top).toBe(originRect.top + 10)
+        })
+      })
+
+      describe('with { position: "left", align: "bottom" }', function() {
+
+        it('is positioned to the left of the origin and grows from the bottom origin edge to the top', function() {
+          const { popupRect, originRect } = openCheckedPopup({ position: 'left', align: 'bottom' })
+
+          expect(popupRect.right).toBe(originRect.left)
+          expect(popupRect.bottom).toBe(originRect.bottom)
+        })
+
+        it("is shifted by the popup's bottom and right margins", function() {
+          setPopupMargin({ bottom: 10, right: 20 })
+          const { popupRect, originRect } = openCheckedPopup({ position: 'left', align: 'bottom' })
+
+          expect(popupRect.right).toBe(originRect.left - 20)
+          expect(popupRect.bottom).toBe(originRect.bottom - 10)
+        })
+      })
+
+      describe('with { position: "left", align: "center"}', function() {
+        it('is positioned to the left of the origin and grows equally to the top and bottom', function() {
+          const { popupRect, originRect } = openCheckedPopup({ position: 'left', align: 'center' })
+
+          expect(popupRect.right).toBe(originRect.left)
+          expect(popupRect.top).toBe(originRect.top + (0.5 * (originRect.height - popupRect.height)))
+        })
+      })
+    }
+
+    describeAnchored(function() {
+
+      examplesForEitherWay(true)
+
+      it('never writes an inline position, left or top, also not while the page scrolls or the window resizes', async function() {
+        const [origin] = htmlFixtureList(`
+          <a href="#">origin</a>
+          <div style="height: 3000px"></div>
+        `)
+        const popup = await up.layer.open({ mode: 'popup', origin, content: 'popup content', animation: false })
+        expectAnchored(popup, true)
+        expect(popup.element.style.position).toBe('')
+        expect(popup.element.style.left).toBe('')
+        expect(popup.element.style.top).toBe('')
+        const setPropertySpy = spyOn(popup.element.style, 'setProperty').and.callThrough()
+
+        up.viewport.root.scrollTop = 100
+        up.emit(window, 'resize')
+        up.layer.sync()
+        await jasmine.waitAnimationFrames(2)
+
+        expect(setPropertySpy).not.toHaveBeenCalled()
+        expect(popup.element.getBoundingClientRect().top).toBeAround(origin.getBoundingClientRect().bottom, 1)
+      })
+
+      it('follows its origin when JavaScript moves the origin, without a sync', async function() {
+        const [origin] = htmlFixtureList('<a href="#" style="position: absolute; left: 30px; top: 70px">origin</a>')
+        const popup = await up.layer.open({ mode: 'popup', origin, content: 'popup content', animation: false })
+        expectAnchored(popup, true)
+
+        origin.style.left = '130px'
+        origin.style.top = '170px'
+
+        expect(popup.element.getBoundingClientRect().left).toBeAround(origin.getBoundingClientRect().left, 1)
+        expect(popup.element.getBoundingClientRect().top).toBeAround(origin.getBoundingClientRect().bottom, 1)
+      })
+
+      it("adds a unique name to the origin's anchor-name, and removes it when the popup closes", async function() {
+        const [origin] = htmlFixtureList('<a href="#">origin</a>')
+        const popup = await up.layer.open({ mode: 'popup', origin, content: 'popup content', animation: false })
+        expectAnchored(popup, true)
+
+        const anchorName = getComputedStyle(origin).anchorName
+        expect(anchorName).toMatch(/^--up-anchor-\d+$/)
+        expect(popup.element.style.getPropertyValue('--up-position-anchor')).toBe(anchorName)
+
+        await up.layer.dismiss(null, { animation: false })
+
+        expect(getComputedStyle(origin).anchorName).toBe('none')
+        expect(origin.style.anchorName).toBe('')
+      })
+
+      it('keeps an anchor-name that the origin has from a stylesheet, and leaves no inline anchor-name behind', async function() {
+        fixtureStyle('#origin { anchor-name: --app-anchor }')
+        const [origin] = htmlFixtureList('<a href="#" id="origin">origin</a>')
+        const popup = await up.layer.open({ mode: 'popup', origin, content: 'popup content', animation: false })
+        expectAnchored(popup, true)
+
+        expect(getComputedStyle(origin).anchorName).toMatch(/^--app-anchor, --up-anchor-\d+$/)
+
+        await up.layer.dismiss(null, { animation: false })
+
+        expect(getComputedStyle(origin).anchorName).toBe('--app-anchor')
+        expect(origin.style.anchorName).toBe('')
+      })
+
+      it('keeps an inline anchor-name of the origin, and restores it when the popup closes', async function() {
+        const [origin] = htmlFixtureList('<a href="#" style="anchor-name: --app-anchor">origin</a>')
+        const popup = await up.layer.open({ mode: 'popup', origin, content: 'popup content', animation: false })
+        expectAnchored(popup, true)
+
+        expect(getComputedStyle(origin).anchorName).toMatch(/^--app-anchor, --up-anchor-\d+$/)
+
+        await up.layer.dismiss(null, { animation: false })
+
+        expect(origin.style.anchorName).toBe('--app-anchor')
+      })
+
+      it('keeps the new popup at the origin when it opens from the origin of a popup that is still closing', async function() {
+        const [origin] = htmlFixtureList('<a href="#" style="position: absolute; left: 30px; top: 70px">origin</a>')
+        const firstPopup = await up.layer.open({ mode: 'popup', origin, content: 'first popup', animation: false, closeAnimation: 'fade-out', closeDuration: 100 })
+        expectAnchored(firstPopup, true)
+
+        firstPopup.dismiss()
+        const secondPopup = await up.layer.open({ mode: 'popup', origin, content: 'second popup', animation: false })
+        expectAnchored(secondPopup, true)
+        expect(firstPopup.element).toBeAttached()
+
+        await wait(200)
+
+        expect(firstPopup.element).toBeDetached()
+        expect(getComputedStyle(origin).anchorName).toBe(secondPopup.element.style.getPropertyValue('--up-position-anchor'))
+        origin.style.top = '170px'
+        expect(secondPopup.element.getBoundingClientRect().top).toBeAround(origin.getBoundingClientRect().bottom, 1)
+      })
+
+      // Chrome also falls back for an origin in a fixed element after the popup, Firefox for an origin in a
+      // transformed element. In both browsers, a transformed element around the popup prevents anchoring.
+      it('positions the popup with JavaScript when the browser cannot keep it at its origin, like from a transformed container', async function() {
+        const [origin] = htmlFixtureList(`
+          <a href="#" style="position: absolute; left: 30px; top: 70px">origin</a>
+          <div style="transform: translateX(0)">
+            <div up-overlays></div>
+          </div>
+        `)
         const popup = await up.layer.open({ mode: 'popup', origin, content: 'popup content', animation: false })
 
-        await expectNoRewriteWhileScrolling(popup, origin, modal.viewportElement)
+        expectAnchored(popup, false)
+        expect(getComputedStyle(origin).anchorName).toBe('none')
+        expect(popup.element.getBoundingClientRect().top).toBeAround(origin.getBoundingClientRect().bottom, 1)
+        expect(popup.element.getBoundingClientRect().left).toBeAround(origin.getBoundingClientRect().left, 1)
+      })
+
+      it('positions the popup with JavaScript when the stylesheet does not position .up-css-anchored popups, like an outdated unpoly.css', async function() {
+        fixtureStyle('up-popup.up-css-anchored { position: static !important }')
+        const [origin] = htmlFixtureList('<a href="#" style="position: absolute; left: 30px; top: 70px">origin</a>')
+        const popup = await up.layer.open({ mode: 'popup', origin, content: 'popup content', animation: false })
+
+        expectAnchored(popup, false)
+        expect(popup.element.style.position).toBe('absolute')
+        expect(popup.element.getBoundingClientRect().top).toBeAround(origin.getBoundingClientRect().bottom, 1)
+        expect(popup.element.getBoundingClientRect().left).toBeAround(origin.getBoundingClientRect().left, 1)
       })
     })
 
-    it('stops following its origin when it closes', async function() {
-      const [container, origin] = htmlFixtureList(`
-        <div style="height: 100px; overflow-y: scroll">
-          <a href="#">origin</a>
-          <div style="height: 1000px"></div>
-        </div>
-      `)
-      const popup = await up.layer.open({ mode: 'popup', origin, content: 'popup content', animation: false })
-      const syncSpy = spyOn(up.internal.Tether.prototype, 'sync').and.callThrough()
+    describeFallback('canAnchorPositioning', function() {
 
-      await up.layer.dismiss(null, { animation: false })
-      expect(popup).not.toBeAlive()
+      examplesForEitherWay(false)
 
-      container.scrollTop = 30
-      up.emit(window, 'resize')
-      await jasmine.waitAnimationFrames(2)
+      it('repositions when the window is resized', async function() {
+        const { origin, popup } = openPopup()
 
-      expect(syncSpy).not.toHaveBeenCalled()
-    })
+        origin.style.left = '85px'
+        expect(popup.element.style.left).not.toBe(origin.style.left)
 
-    describe('with { position: "right" } but no { align }', function() {
-      it('is positioned to the right of the origin, with top edges aligned', function() {
-        const { popup, popupRect, originRect } = openPopup({ position: 'right' })
+        up.emit(window, 'resize')
+        await jasmine.waitAnimationFrames(1)
 
-        expect(popupRect.left).toBe(originRect.right)
-        expect(popupRect.top).toBe(originRect.top)
-        expect(popup.align).toBe('top')
-      })
-    })
-
-    describe('with { position: "left" } but no { align }', function() {
-      it('is positioned to the left of the origin, with top edges aligned', function() {
-        const { popup, popupRect, originRect } = openPopup({ position: 'left' })
-
-        expect(popupRect.right).toBe(originRect.left)
-        expect(popupRect.top).toBe(originRect.top)
-        expect(popup.align).toBe('top')
-      })
-    })
-
-    describe('with { position: "top" } but no { align }', function() {
-      it('is positioned above the origin, with left edges aligned', function() {
-        const { popup, popupRect, originRect } = openPopup({ position: 'top' })
-
-        expect(popupRect.bottom).toBe(originRect.top)
-        expect(popupRect.left).toBe(originRect.left)
-        expect(popup.align).toBe('left')
-      })
-    })
-
-    it('uses a configured up.layer.config.popup.align for a top or bottom position', function() {
-      up.layer.config.popup.align = 'right'
-      const { popupRect, originRect } = openPopup({ position: 'bottom' })
-
-      expect(popupRect.top).toBe(originRect.bottom)
-      expect(popupRect.right).toBe(originRect.right)
-    })
-
-    it('throws an error for an { align } that does not fit the { position }', async function() {
-      const [origin] = htmlFixtureList('<a href="#">opener</a>')
-      const promise = up.layer.open({ mode: 'popup', origin, content: 'popup content', position: 'right', align: 'left' })
-
-      await expectAsync(promise).toBeRejectedWith(jasmine.objectContaining({ message: jasmine.stringMatching(/Invalid tether constraints/) }))
-    })
-
-    describe('with { position: "bottom", align: "left" }', function() {
-
-      it('is positioned below the origin and grows from the left origin edge to the right', function() {
-        const { popupRect, originRect } = openPopup({ position: 'bottom', align: 'left' })
-
-        expect(popupRect.left).toBe(originRect.left)
-        expect(popupRect.top).toBe(originRect.bottom)
+        expect(popup.element.style.left).toBe(origin.style.left)
       })
 
-      it("is shifted by the popup's top and left margins", function() {
-        setPopupMargin({ top: 10, left: 20 })
-        const { popupRect, originRect } = openPopup({ position: 'bottom', align: 'left' })
+      it('repositions only once when the window is resized multiple times within a frame', async function() {
+        openPopup()
+        const syncSpy = spyOn(up.internal.Tether.prototype, 'sync').and.callThrough()
 
-        expect(popupRect.left).toBe(originRect.left + 20)
-        expect(popupRect.top).toBe(originRect.bottom + 10)
-      })
-    })
+        up.emit(window, 'resize')
+        up.emit(window, 'resize')
+        up.emit(window, 'resize')
+        await jasmine.waitAnimationFrames(1)
 
-    describe('with { position: "bottom", align: "right" }', function() {
-
-      it('is positioned below the origin and grows from the right origin edge to the left', function() {
-        const { popupRect, originRect } = openPopup({ position: 'bottom', align: 'right' })
-
-        expect(popupRect.left).toBe((originRect.left + originRect.width) - popupRect.width)
-        expect(popupRect.top).toBe(originRect.bottom)
+        expect(syncSpy.calls.count()).toBe(1)
       })
 
-      it("is shifted by the popup's top and right margins", function() {
-        setPopupMargin({ top: 10, right: 20 })
-        const { popupRect, originRect } = openPopup({ position: 'bottom', align: 'right' })
+      describe('when the popup already moves with its origin', function() {
 
-        expect(popupRect.left).toBe((originRect.left + originRect.width) - popupRect.width - 20)
-        expect(popupRect.top).toBe(originRect.bottom + 10)
+        // Scrolling the page or an overlay's viewport moves the popup along with its origin.
+        // We still sync, but must not write the same position again on every frame.
+        // We spy on the write itself, since a browser may not report an unchanged value as a mutation.
+        async function expectNoRewriteWhileScrolling(popup, origin, viewport) {
+          const syncSpy = spyOn(up.internal.Tether.prototype, 'sync').and.callThrough()
+          const setPropertySpy = spyOn(popup.element.style, 'setProperty').and.callThrough()
+          const originTopBefore = origin.getBoundingClientRect().top
+          const popupTopBefore = popup.element.getBoundingClientRect().top
+
+          viewport.scrollTop = 100
+          await jasmine.waitAnimationFrames(2)
+
+          expect(syncSpy).toHaveBeenCalled()
+          expect(origin.getBoundingClientRect().top).toBeAround(originTopBefore - 100, 1)
+          expect(popup.element.getBoundingClientRect().top).toBeAround(popupTopBefore - 100, 1)
+          expect(setPropertySpy).not.toHaveBeenCalled()
+        }
+
+        it('does not rewrite its position while the page scrolls', async function() {
+          const [origin] = htmlFixtureList(`
+            <a href="#">origin</a>
+            <div style="height: 3000px"></div>
+          `)
+          const popup = await up.layer.open({ mode: 'popup', origin, content: 'popup content', animation: false })
+
+          await expectNoRewriteWhileScrolling(popup, origin, up.viewport.root)
+        })
+
+        it('does not rewrite its position while the page scrolls, when its origin sits at fractional pixels', async function() {
+          const [origin] = htmlFixtureList(`
+            <a href="#" style="display: inline-block; margin: 7.71px 10.33px; width: 50.37px">origin</a>
+            <div style="height: 3000px"></div>
+          `)
+          const popup = await up.layer.open({ mode: 'popup', origin, align: 'center', content: 'popup content', animation: false })
+
+          await expectNoRewriteWhileScrolling(popup, origin, up.viewport.root)
+        })
+
+        it('does not rewrite its position while the viewport of the modal it was opened from scrolls', async function() {
+          const modal = await up.layer.open({
+            mode: 'modal',
+            content: '<a href="#" id="origin">origin</a><div style="height: 3000px"></div>',
+            animation: false,
+          })
+          const origin = modal.element.querySelector('#origin')
+          const popup = await up.layer.open({ mode: 'popup', origin, content: 'popup content', animation: false })
+
+          await expectNoRewriteWhileScrolling(popup, origin, modal.viewportElement)
+        })
       })
 
-      it('left-aligns text inside the popup (bugfix)', function() {
-        const { popup } = openPopup({ position: 'bottom', align: 'right' })
+      it('stops following its origin when it closes', async function() {
+        const [container, origin] = htmlFixtureList(`
+          <div style="height: 100px; overflow-y: scroll">
+            <a href="#">origin</a>
+            <div style="height: 1000px"></div>
+          </div>
+        `)
+        const popup = await up.layer.open({ mode: 'popup', origin, content: 'popup content', animation: false })
+        const syncSpy = spyOn(up.internal.Tether.prototype, 'sync').and.callThrough()
 
-        expect(getComputedStyle(popup.element).textAlign).toBe('left')
-      })
-    })
+        await up.layer.dismiss(null, { animation: false })
+        expect(popup).not.toBeAlive()
 
-    describe('with { position: "bottom", align: "center"}', function() {
-      it('is positioned below the origin and grows equally to the left and right', function() {
-        const { popupRect, originRect } = openPopup({ position: 'bottom', align: 'center' })
+        container.scrollTop = 30
+        up.emit(window, 'resize')
+        await jasmine.waitAnimationFrames(2)
 
-        expect(popupRect.left).toBe(originRect.left + (0.5 * (originRect.width - popupRect.width)))
-        expect(popupRect.top).toBe(originRect.bottom)
-      })
-
-      it('centers its margin box, so unequal left and right margins shift the popup', function() {
-        setPopupMargin({ left: 30, right: 10 })
-        const { popupRect, originRect } = openPopup({ position: 'bottom', align: 'center' })
-
-        expect(popupRect.left).toBeAround(originRect.left + (0.5 * (originRect.width - popupRect.width)) + 10, 0.5)
-        expect(popupRect.top).toBe(originRect.bottom)
-      })
-    })
-
-    describe('with { position: "top", align: "left" }', function() {
-
-      it('is positioned above the origin and grows from the left origin edge to the right', function() {
-        const { popupRect, originRect } = openPopup({ position: 'top', align: 'left' })
-
-        expect(popupRect.left).toBe(originRect.left)
-        expect(popupRect.bottom).toBe(originRect.top)
-      })
-
-      it("is shifted by the popup's bottom and left margins", function() {
-        setPopupMargin({ bottom: 10, left: 20 })
-        const { popupRect, originRect } = openPopup({ position: 'top', align: 'left' })
-
-        expect(popupRect.left).toBe(originRect.left + 20)
-        expect(popupRect.bottom).toBe(originRect.top - 10)
-      })
-    })
-
-    describe('with { position: "top", align: "right" }', function() {
-
-      it('is positioned above the origin and grows from the right origin edge to the left', function() {
-        const { popupRect, originRect } = openPopup({ position: 'top', align: 'right' })
-
-        expect(popupRect.left).toBe((originRect.left + originRect.width) - popupRect.width)
-        expect(popupRect.bottom).toBe(originRect.top)
-      })
-
-      it("is shifted by the popup's bottom and right margins", function() {
-        setPopupMargin({ bottom: 10, right: 20 })
-        const { popupRect, originRect } = openPopup({ position: 'top', align: 'right' })
-
-        expect(popupRect.left).toBe((originRect.left + originRect.width) - popupRect.width - 20)
-        expect(popupRect.bottom).toBe(originRect.top - 10)
-      })
-    })
-
-    describe('with { position: "bottom", align: "center"}', function() {
-      it('is positioned below the origin and grows equally to the left and right', function() {
-        const { popupRect, originRect } = openPopup({ position: 'top', align: 'center' })
-
-        expect(popupRect.left).toBe(originRect.left + (0.5 * (originRect.width - popupRect.width)))
-        expect(popupRect.bottom).toBe(originRect.top)
-      })
-    })
-
-
-    describe('with { position: "right", align: "top" }', function() {
-
-      it('is positioned to the right of the origin and grows from the top origin edge to the bottom', function() {
-        const { popupRect, originRect } = openPopup({ position: 'right', align: 'top' })
-
-        expect(popupRect.left).toBe(originRect.right)
-        expect(popupRect.top).toBe(originRect.top)
-      })
-
-      it("is shifted by the popup's top and left margins", function() {
-        setPopupMargin({ top: 10, left: 20 })
-        const { popupRect, originRect } = openPopup({ position: 'right', align: 'top' })
-
-        expect(popupRect.left).toBe(originRect.right + 20)
-        expect(popupRect.top).toBe(originRect.top + 10)
-      })
-    })
-
-    describe('with { position: "right", align: "bottom" }', function() {
-
-      it('is positioned to the right of the origin and grows from the bottom origin edge to the top', function() {
-        const { popupRect, originRect } = openPopup({ position: 'right', align: 'bottom' })
-
-        expect(popupRect.left).toBe(originRect.right)
-        expect(popupRect.bottom).toBe(originRect.bottom)
-      })
-
-      it("is shifted by the popup's bottom and left margins", function() {
-        setPopupMargin({ bottom: 10, left: 20 })
-        const { popupRect, originRect } = openPopup({ position: 'right', align: 'bottom' })
-
-        expect(popupRect.left).toBe(originRect.right + 20)
-        expect(popupRect.bottom).toBe(originRect.bottom - 10)
-      })
-    })
-
-    describe('with { position: "right", align: "center"}', function() {
-      it('is positioned to the right of the origin and grows equally to the top and bottom', function() {
-        const { popupRect, originRect } = openPopup({ position: 'right', align: 'center' })
-
-        expect(popupRect.left).toBe(originRect.right)
-        expect(popupRect.top).toBe(originRect.top + (0.5 * (originRect.height - popupRect.height)))
-      })
-
-      it('centers its margin box, so unequal top and bottom margins shift the popup', function() {
-        setPopupMargin({ top: 30, bottom: 10 })
-        const { popupRect, originRect } = openPopup({ position: 'right', align: 'center' })
-
-        expect(popupRect.left).toBe(originRect.right)
-        expect(popupRect.top).toBeAround(originRect.top + (0.5 * (originRect.height - popupRect.height)) + 10, 0.5)
-      })
-    })
-
-
-    describe('with { position: "left", align: "top" }', function() {
-
-      it('is positioned to the left of the origin and grows from the top origin edge to the bottom', function() {
-        const { popupRect, originRect } = openPopup({ position: 'left', align: 'top' })
-
-        expect(popupRect.right).toBe(originRect.left)
-        expect(popupRect.top).toBe(originRect.top)
-      })
-
-      it("is shifted by the popup's top and right margins", function() {
-        setPopupMargin({ top: 10, right: 20 })
-        const { popupRect, originRect } = openPopup({ position: 'left', align: 'top' })
-
-        expect(popupRect.right).toBe(originRect.left - 20)
-        expect(popupRect.top).toBe(originRect.top + 10)
-      })
-    })
-
-    describe('with { position: "left", align: "bottom" }', function() {
-
-      it('is positioned to the left of the origin and grows from the bottom origin edge to the top', function() {
-        const { popupRect, originRect } = openPopup({ position: 'left', align: 'bottom' })
-
-        expect(popupRect.right).toBe(originRect.left)
-        expect(popupRect.bottom).toBe(originRect.bottom)
-      })
-
-      it("is shifted by the popup's bottom and right margins", function() {
-        setPopupMargin({ bottom: 10, right: 20 })
-        const { popupRect, originRect } = openPopup({ position: 'left', align: 'bottom' })
-
-        expect(popupRect.right).toBe(originRect.left - 20)
-        expect(popupRect.bottom).toBe(originRect.bottom - 10)
-      })
-    })
-
-    describe('with { position: "left", align: "center"}', function() {
-      it('is positioned to the left of the origin and grows equally to the top and bottom', function() {
-        const { popupRect, originRect } = openPopup({ position: 'left', align: 'center' })
-
-        expect(popupRect.right).toBe(originRect.left)
-        expect(popupRect.top).toBe(originRect.top + (0.5 * (originRect.height - popupRect.height)))
+        expect(syncSpy).not.toHaveBeenCalled()
       })
     })
   })

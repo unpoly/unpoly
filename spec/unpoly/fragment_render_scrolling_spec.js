@@ -235,6 +235,8 @@ extendDescribe('up.fragment', function() {
             expect('#child').toHaveText('new child')
             expect(modalViewport.scrollTop).toBeGreaterThan(2000)
             expect(up.viewport.root.scrollTop).toBe(documentScrollTop)
+            // With CSS anchor positioning, the browser only moves the popup along with the next frame.
+            await jasmine.waitAnimationFrames(2)
             const popupRect = popup.element.getBoundingClientRect()
             expect(popupRect.top).toBeGreaterThanOrEqual(0)
             expect(popupRect.bottom).toBeLessThanOrEqual(modalViewport.clientHeight)
