@@ -124,15 +124,15 @@ Popups above or below the origin flip vertically, popups left or right of it fli
 A popup only flips when it opens, never while the page scrolls. When it fits on neither side, it keeps its position.
 
 The [`[position]` attribute](#overriding-styles) and `up.Layer#position` show the side where the popup opened.
-Use the attribute to style the popup for each side, like an arrow pointing to the origin:
+Use the attribute to style the popup for each side, like leaving room for an arrow that points to the origin:
 
 ```css
 up-popup[position=bottom] {
-  margin-top: 10px; /* make room for the arrow */
+  margin-top: 10px; /* more room on the side facing the origin */
 }
 
 up-popup[position=top] {
-  margin-bottom: 10px;
+  margin-bottom: 10px; /* more room on the side facing the origin */
 }
 ```
 
@@ -149,6 +149,16 @@ stays at the bar while the page scrolls.
 
 Other browsers position popups with JavaScript. Unpoly then moves a popup when the window is resized, or when the page or an
 element around the origin scrolls. When your own code moves the origin, call `up.layer.sync()`.
+
+While the browser positions a popup, the popup doesn't make the page longer. A popup that fits neither above nor below
+its origin can be cut off at the edge of the screen. Give long popups a `max-height` with `overflow-y: auto`:
+
+```css
+up-popup {
+  max-height: 70vh;
+  overflow-y: auto;
+}
+```
 
 
 Drawer position {#drawer-position}
