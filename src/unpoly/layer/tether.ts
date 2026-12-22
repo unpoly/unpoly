@@ -190,7 +190,7 @@ export class Tether {
   }
 
   // Returns how far the element's border box is from where it belongs at its anchor, in viewport coordinates.
-  // The rules for up-popup.up-css-anchored in layer.sass compute the same position in CSS. When you change one,
+  // The rules for .up-css-anchored in layer.sass compute the same position in CSS. When you change one,
   // change the other.
   _distanceToTarget(position = this.position): Distance {
     // The element's margin box touches the anchor.
