@@ -264,24 +264,27 @@ up-popup
     // Stay visible when the anchor scrolls out of view within an element around it.
     position-visibility: always
 
-    // The margin box touches the anchor, like in Tether.
+    // The margin box touches the anchor, like in Tether. On the axis of the position, the popup sits outside
+    // the anchor: its bottom edge at the anchor's top edge (outside), and so on.
     &[position=top]
-      bottom: anchor(top)
+      bottom: anchor(outside)
     &[position=bottom]
-      top: anchor(bottom)
+      top: anchor(outside)
     &[position=left]
-      right: anchor(left)
+      right: anchor(outside)
     &[position=right]
-      left: anchor(right)
+      left: anchor(outside)
 
+    // On the axis of the alignment, the popup sits inside the anchor: its top edge at the anchor's top edge
+    // (inside), and so on.
     &[align=top]
-      top: anchor(top)
+      top: anchor(inside)
     &[align=bottom]
-      bottom: anchor(bottom)
+      bottom: anchor(inside)
     &[align=left]
-      left: anchor(left)
+      left: anchor(inside)
     &[align=right]
-      right: anchor(right)
+      right: anchor(inside)
 
     // Centers the margin box, without shifting it into the screen (unsafe), like in Tether.
     &[align=center]
