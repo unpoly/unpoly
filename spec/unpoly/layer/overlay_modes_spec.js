@@ -1478,6 +1478,31 @@ describe('PopupLayer', function() {
         expect(popup.element.getBoundingClientRect().top).toBeAround(origin.getBoundingClientRect().bottom, 1)
       })
 
+      it('keeps a popup opened from another popup at its origin after a scroll in the same task', async function() {
+        // Chrome 145 moves a popup that is anchored within another anchored popup away from its origin after a
+        // programmatic scroll in the same frame. Chrome 159 fixed this bug. We don't know which version
+        // between 146 and 159 was the first to fix it.
+        if (AgentDetector.isChromeBefore(159)) pending('Chrome before 159 moves nested anchored popups after a same-frame scroll')
+
+        const [origin] = htmlFixtureList(`
+          <a href="#">origin</a>
+          <div style="height: 3000px"></div>
+        `)
+        const popup = await up.layer.open({ mode: 'popup', origin, content: '<a href="#" id="nested-origin">nested origin</a>', animation: false })
+        const nestedOrigin = popup.element.querySelector('#nested-origin')
+        const nestedPopup = await up.layer.open({ mode: 'popup', origin: nestedOrigin, content: 'nested popup content', animation: false })
+        expectAnchored(popup, true)
+        expectAnchored(nestedPopup, true)
+
+        up.viewport.root.scrollTop = 100
+        await jasmine.waitAnimationFrames(2)
+
+        expect(up.viewport.root.scrollTop).toBe(100)
+        expect(popup.element.getBoundingClientRect().top).toBeAround(origin.getBoundingClientRect().bottom, 1)
+        expect(nestedPopup.element.getBoundingClientRect().top).toBeAround(nestedOrigin.getBoundingClientRect().bottom, 1)
+        expect(nestedPopup.element.getBoundingClientRect().left).toBeAround(nestedOrigin.getBoundingClientRect().left, 1)
+      })
+
       it('follows its origin when JavaScript moves the origin, without a sync', async function() {
         const [origin] = htmlFixtureList('<a href="#" style="position: absolute; left: 30px; top: 70px">origin</a>')
         const popup = await up.layer.open({ mode: 'popup', origin, content: 'popup content', animation: false })
