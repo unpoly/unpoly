@@ -568,8 +568,7 @@ class OverlayWithTether extends Overlay {
       anchor: this.origin as HTMLElement,
       // The popup's mode config defaults the position, our constructor the alignment.
       align: this.align!,
-      position: this.position!,
-      flip: this.flip,
+      position: this.position!
     })
     this.createElement(this._getParentElement())
     this.createContentElement(this.element)
@@ -585,7 +584,7 @@ class OverlayWithTether extends Overlay {
   }
 
   onContentSet(): void {
-    this._tether.start(this.element)
+    this._tether.start(this.element, this.flip)
     // The popup may have flipped to the opposite side of its anchor.
     this.position = this._tether.position
   }

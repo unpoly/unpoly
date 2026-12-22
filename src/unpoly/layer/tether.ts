@@ -6,13 +6,11 @@ import { on, type UnbindFunction } from '../event.js'
 import { isAlive } from '../fragment.js'
 import { rootHeight, rootWidth } from '../viewport.js'
 
-// Where a popup sits relative to its anchor (`position`), how it lines up with the anchor (`align`),
-// and whether it may open on the opposite side when it doesn't fit (`flip`).
+// Where a popup sits relative to its anchor (`position`), and how it lines up with the anchor (`align`).
 interface TetherOptions {
   anchor: HTMLElement
   align: string
   position: string
-  flip?: boolean | 'auto'
 }
 
 // The sides where a box starts and ends on one axis.
@@ -31,7 +29,6 @@ export class Tether {
   declare _align: string
   // The side of the anchor where the element sits. A flip may change it when starting.
   declare position: string
-  declare _flip?: boolean | 'auto'
   declare _positionAxis: Axis
   declare _alignAxis: Axis
   declare _element: HTMLElement
@@ -47,7 +44,6 @@ export class Tether {
     this._anchor = options.anchor
     this._align = options.align
     this.position = options.position
-    this._flip = options.flip
 
     if ((this.position === 'top') || (this.position === 'bottom')) {
       this._positionAxis = VERTICAL
@@ -58,7 +54,8 @@ export class Tether {
     }
   }
 
-  start(element: HTMLElement): void {
+  // With a { flip }, the element may open on the opposite side of the anchor when it doesn't fit.
+  start(element: HTMLElement, flip?: boolean | 'auto'): void {
     this._element = element
     this._readMargins()
     if (canAnchorPositioning()) {
@@ -67,7 +64,7 @@ export class Tether {
       this._follow()
     }
     // Either way the element is out of the flow now, so we can measure its size.
-    if (this._flip) this._flipIfCramped()
+    if (flip) this._flipIfCramped()
     this.checkAnchored()
   }
 
