@@ -77,6 +77,17 @@ export class Tether {
   }
 
   sync(): void {
+    const [deltaLeft, deltaTop] = this._distanceToTarget()
+    // We only write a position that changed. The browser rounds a fractional position to a fraction of
+    // a pixel, so after a write the element may be off by a hundredth of a pixel, and an exact
+    // comparison would write again on every sync.
+    if (Math.hypot(deltaLeft, deltaTop) > 0.1) {
+      this._setOffset(deltaLeft + this.offsetLeft, deltaTop + this.offsetTop)
+    }
+  }
+
+  // Returns how far the element's border box is from where it belongs at its anchor, in viewport coordinates.
+  _distanceToTarget(): [number, number] {
     const elementBox = this._element.getBoundingClientRect()
     const elementMargin = this._elementMargin
     const anchorBox = this._anchor.getBoundingClientRect()
@@ -113,8 +124,9 @@ export class Tether {
             // ------------
             // anchor
           case 'center':
-            // anchored to anchor's horizontal center, grows equally to left/right
-            left = anchorBox.left + (0.5 * (anchorBox.width - elementBox.width))
+            // anchored to anchor's horizontal center, grows equally to left/right.
+            // We center the margin box, so unequal left and right margins shift the element.
+            left = anchorBox.left + (0.5 * (anchorBox.width - elementBox.width + elementMargin.left - elementMargin.right))
             break
             // e l e m e n t
             // -------------
@@ -139,8 +151,9 @@ export class Tether {
             // --------|
             // element |
           case 'center':
-            // anchored to anchor's vertical center, grows equally to left/right
-            top = anchorBox.top + (0.5 * (anchorBox.height - elementBox.height))
+            // anchored to anchor's vertical center, grows equally to top/bottom.
+            // We center the margin box, so unequal top and bottom margins shift the element.
+            top = anchorBox.top + (0.5 * (anchorBox.height - elementBox.height + elementMargin.top - elementMargin.bottom))
             break
             //  ele |
             //  men | anchor
@@ -167,26 +180,15 @@ export class Tether {
       }
     }
 
-    if (u.isDefined(left) && u.isDefined(top)) {
-      this._moveTo(elementBox, left, top)
-    } else {
+    if (u.isUndefined(left) || u.isUndefined(top)) {
       fail('Invalid tether constraints: %o', this._describeConstraints())
     }
+
+    return [left - elementBox.left, top - elementBox.top]
   }
 
   _describeConstraints(): { position: string, align: string } {
     return { position: this._position, align: this._align }
-  }
-
-  _moveTo(elementBox: DOMRect, targetLeft: number, targetTop: number): void {
-    const deltaLeft = targetLeft - elementBox.left
-    const deltaTop = targetTop - elementBox.top
-    // We only write a position that changed. The browser rounds a fractional position to a fraction of
-    // a pixel, so after a write the element may be off by a hundredth of a pixel, and an exact
-    // comparison would write again on every sync.
-    if (Math.hypot(deltaLeft, deltaTop) > 0.1) {
-      this._setOffset(deltaLeft + this.offsetLeft, deltaTop + this.offsetTop)
-    }
   }
 
   _setOffset(left: number, top: number): void {

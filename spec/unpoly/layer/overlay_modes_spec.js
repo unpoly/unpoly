@@ -1183,6 +1183,14 @@ describe('PopupLayer', function() {
         expect(popupRect.left).toBe(originRect.left + (0.5 * (originRect.width - popupRect.width)))
         expect(popupRect.top).toBe(originRect.bottom)
       })
+
+      it('centers its margin box, so unequal left and right margins shift the popup', function() {
+        setPopupMargin({ left: 30, right: 10 })
+        const { popupRect, originRect } = openPopup({ position: 'bottom', align: 'center' })
+
+        expect(popupRect.left).toBeAround(originRect.left + (0.5 * (originRect.width - popupRect.width)) + 10, 0.5)
+        expect(popupRect.top).toBe(originRect.bottom)
+      })
     })
 
     describe('with { position: "top", align: "left" }', function() {
@@ -1273,6 +1281,14 @@ describe('PopupLayer', function() {
 
         expect(popupRect.left).toBe(originRect.right)
         expect(popupRect.top).toBe(originRect.top + (0.5 * (originRect.height - popupRect.height)))
+      })
+
+      it('centers its margin box, so unequal top and bottom margins shift the popup', function() {
+        setPopupMargin({ top: 30, bottom: 10 })
+        const { popupRect, originRect } = openPopup({ position: 'right', align: 'center' })
+
+        expect(popupRect.left).toBe(originRect.right)
+        expect(popupRect.top).toBeAround(originRect.top + (0.5 * (originRect.height - popupRect.height)) + 10, 0.5)
       })
     })
 
