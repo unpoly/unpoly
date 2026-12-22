@@ -17,13 +17,25 @@ interface TetherOptions {
 
 const OPPOSITE_SIDES: Record<string, string> = { top: 'bottom', bottom: 'top', left: 'right', right: 'left' }
 
+// The sides where a box starts and ends on one axis.
+type Axis = readonly ['left', 'right'] | readonly ['top', 'bottom']
+const HORIZONTAL: Axis = ['left', 'right']
+const VERTICAL: Axis = ['top', 'bottom']
+
+// How far to move a box, in viewport coordinates.
+interface Distance {
+  left: number
+  top: number
+}
+
 export class Tether {
   declare _anchor: HTMLElement
   declare _align: string
   // The side of the anchor where the element sits. A flip may change it when starting.
   declare position: string
   declare _flip?: boolean | 'auto'
-  declare _alignAxis: 'horizontal' | 'vertical'
+  declare _positionAxis: Axis
+  declare _alignAxis: Axis
   declare _element: HTMLElement
   declare _unbind?: UnbindFunction
   // Set while the browser keeps the element at its anchor (CSS anchor positioning).
@@ -39,7 +51,13 @@ export class Tether {
     this.position = options.position
     this._flip = options.flip
 
-    this._alignAxis = (this.position === 'top') || (this.position === 'bottom') ? 'horizontal' : 'vertical'
+    if ((this.position === 'top') || (this.position === 'bottom')) {
+      this._positionAxis = VERTICAL
+      this._alignAxis = HORIZONTAL
+    } else {
+      this._positionAxis = HORIZONTAL
+      this._alignAxis = VERTICAL
+    }
   }
 
   start(element: HTMLElement): void {
@@ -76,7 +94,7 @@ export class Tether {
     let anchorStart
     let anchorEnd
     let screenSize
-    if (this._alignAxis === 'horizontal') { // position is 'top' or 'bottom'
+    if (this._positionAxis === VERTICAL) { // position is 'top' or 'bottom'
       size = elementBox.height + margin.top + margin.bottom
       anchorStart = anchorBox.top
       anchorEnd = anchorBox.bottom
@@ -134,10 +152,13 @@ export class Tether {
   // from the element's place in the DOM, or when a transformed ancestor is in the way. Then we follow
   // the anchor with JavaScript. We check when we start, and after the element moved to a new parent.
   checkAnchored(): void {
-    if (this._unanchor && Math.hypot(...this._distanceToTarget()) > 1) {
-      this._unanchor()
-      this._unanchor = undefined
-      this._follow()
+    if (this._unanchor) {
+      const { left, top } = this._distanceToTarget()
+      if (Math.hypot(left, top) > 1) {
+        this._unanchor()
+        this._unanchor = undefined
+        this._follow()
+      }
     }
   }
 
@@ -182,116 +203,60 @@ export class Tether {
     // While the browser keeps the element at its anchor, an inline position would beat the CSS insets.
     if (this._unanchor) return
 
-    const [deltaLeft, deltaTop] = this._distanceToTarget()
+    const { left, top } = this._distanceToTarget()
     // We only write a position that changed. The browser rounds a fractional position to a fraction of
     // a pixel, so after a write the element may be off by a hundredth of a pixel, and an exact
     // comparison would write again on every sync.
-    if (Math.hypot(deltaLeft, deltaTop) > 0.1) {
-      this._setOffset(deltaLeft + this.offsetLeft, deltaTop + this.offsetTop)
+    if (Math.hypot(left, top) > 0.1) {
+      this._setOffset(left + this.offsetLeft, top + this.offsetTop)
     }
   }
 
   // Returns how far the element's border box is from where it belongs at its anchor, in viewport coordinates.
   // The rules for up-popup.up-css-anchored in layer.sass compute the same position in CSS. When you change one,
   // change the other.
-  _distanceToTarget(): [number, number] {
+  _distanceToTarget(): Distance {
     const elementBox = this._element.getBoundingClientRect()
     const elementMargin = this._elementMargin
     const anchorBox = this._anchor.getBoundingClientRect()
+    // The element's margin box touches the anchor.
+    const marginBox = {
+      top: elementBox.top - elementMargin.top,
+      right: elementBox.right + elementMargin.right,
+      bottom: elementBox.bottom + elementMargin.bottom,
+      left: elementBox.left - elementMargin.left,
+    }
+    const distance: Partial<Distance> = {}
 
-    let left
-    let top
-
-    switch (this._alignAxis) {
-      case 'horizontal': { // position is 'top' or 'bottom'
-        switch (this.position) {
-          case 'top':
-            top = anchorBox.top - elementMargin.bottom - elementBox.height
-            break
-            // element
-            // -------
-            // margin
-            // -------
-            // anchor
-          case 'bottom':
-            top = anchorBox.top + anchorBox.height + elementMargin.top
-            break
-        }
-            // anchor
-            // ------
-            // margin
-            // ------
-            // element
-        switch (this._align) {
-          case 'left':
-            // anchored to anchor's left, grows to the right
-            left = anchorBox.left + elementMargin.left
-            break
-            // mg | element
-            // ------------
-            // anchor
-          case 'center':
-            // anchored to anchor's horizontal center, grows equally to left/right.
-            // We center the margin box, so unequal left and right margins shift the element.
-            left = anchorBox.left + (0.5 * (anchorBox.width - elementBox.width + elementMargin.left - elementMargin.right))
-            break
-            // e l e m e n t
-            // -------------
-            //    anchor
-          case 'right':
-            // anchored to anchor's right, grows to the left
-            left = (anchorBox.left + anchorBox.width) - elementBox.width - elementMargin.right
-            break
-            // element | mg
-            // ------------
-            //       anchor
-        }
-        break
-      }
-      case 'vertical': { // position is 'left' or 'right'
-        switch (this._align) {
-          case 'top':
-            // anchored to the top, grows to the bottom
-            top = anchorBox.top + elementMargin.top
-            break
-            //  margin | anchor
-            // --------|
-            // element |
-          case 'center':
-            // anchored to anchor's vertical center, grows equally to top/bottom.
-            // We center the margin box, so unequal top and bottom margins shift the element.
-            top = anchorBox.top + (0.5 * (anchorBox.height - elementBox.height + elementMargin.top - elementMargin.bottom))
-            break
-            //  ele |
-            //  men | anchor
-            //    t |
-          case 'bottom':
-            // anchored to the bottom, grows to the top
-            top = (anchorBox.top + anchorBox.height) - elementBox.height - elementMargin.bottom
-            break
-            // element |
-            // ------- |
-            //  margin | anchor
-        }
-        switch (this.position) {
-          case 'left':
-            left = anchorBox.left - elementMargin.right - elementBox.width
-            break
-            // element | margin | anchor
-          case 'right':
-            left = anchorBox.left + anchorBox.width + elementMargin.left
-            break
-          // anchor | margin | element
-        }
-        break
-      }
+    // On the axis of the position, the element sits outside the anchor.
+    let [start, end] = this._positionAxis
+    if (this.position === start) {
+      // The element ends at the anchor's start, e.g. above the anchor.
+      distance[start] = anchorBox[start] - marginBox[end]
+    } else if (this.position === end) {
+      // The element starts at the anchor's end, e.g. below the anchor.
+      distance[start] = anchorBox[end] - marginBox[start]
     }
 
+    // On the axis of the alignment, the element sits inside the anchor.
+    [start, end] = this._alignAxis
+    if (this._align === start) {
+      // The element starts at the anchor's start, e.g. at its left edge, and grows to the right.
+      distance[start] = anchorBox[start] - marginBox[start]
+    } else if (this._align === end) {
+      // The element ends at the anchor's end, e.g. at its right edge, and grows to the left.
+      distance[start] = anchorBox[end] - marginBox[end]
+    } else if (this._align === 'center') {
+      // The element's midpoint is at the anchor's midpoint. Unequal margins shift the element.
+      distance[start] = ((anchorBox[start] + anchorBox[end]) - (marginBox[start] + marginBox[end])) / 2
+    }
+
+    const { left, top } = distance
     if (u.isUndefined(left) || u.isUndefined(top)) {
       fail('Invalid tether constraints: %o', this._describeConstraints())
     }
 
-    return [left - elementBox.left, top - elementBox.top]
+    return { left, top }
   }
 
   _describeConstraints(): { position: string, align: string } {
