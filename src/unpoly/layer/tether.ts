@@ -198,26 +198,26 @@ export class Tether {
     const distance: Partial<Distance> = {}
 
     // On the axis of the position, the element sits outside the anchor.
-    let [start, end] = this._positionAxis
-    if (position === start) {
+    const [positionStart, positionEnd] = this._positionAxis
+    if (position === positionStart) {
       // The element ends at the anchor's start, e.g. above the anchor.
-      distance[start] = anchorBox[start] - marginBox[end]
-    } else if (position === end) {
+      distance[positionStart] = anchorBox[positionStart] - marginBox[positionEnd]
+    } else if (position === positionEnd) {
       // The element starts at the anchor's end, e.g. below the anchor.
-      distance[start] = anchorBox[end] - marginBox[start]
+      distance[positionStart] = anchorBox[positionEnd] - marginBox[positionStart]
     }
 
     // On the axis of the alignment, the element sits inside the anchor.
-    [start, end] = this._alignAxis
-    if (this._align === start) {
+    const [alignStart, alignEnd] = this._alignAxis
+    if (this._align === alignStart) {
       // The element starts at the anchor's start, e.g. at its left edge, and grows to the right.
-      distance[start] = anchorBox[start] - marginBox[start]
-    } else if (this._align === end) {
+      distance[alignStart] = anchorBox[alignStart] - marginBox[alignStart]
+    } else if (this._align === alignEnd) {
       // The element ends at the anchor's end, e.g. at its right edge, and grows to the left.
-      distance[start] = anchorBox[end] - marginBox[end]
+      distance[alignStart] = anchorBox[alignEnd] - marginBox[alignEnd]
     } else if (this._align === 'center') {
       // The element's midpoint is at the anchor's midpoint. Unequal margins shift the element.
-      distance[start] = ((anchorBox[start] + anchorBox[end]) - (marginBox[start] + marginBox[end])) / 2
+      distance[alignStart] = ((anchorBox[alignStart] + anchorBox[alignEnd]) - (marginBox[alignStart] + marginBox[alignEnd])) / 2
     }
 
     const { left, top } = distance
