@@ -1035,7 +1035,8 @@ describe('PopupLayer', function() {
         const popupTopBefore = popup.element.getBoundingClientRect().top
 
         container.scrollTop = 30
-        // The scroll event comes with the next frame, which schedules a sync for the frame after that.
+        // Two frames give JavaScript positioning time to sync: the scroll event comes with the next frame,
+        // which schedules a sync for the frame after that. A CSS-anchored popup follows without waiting.
         await jasmine.waitAnimationFrames(2)
 
         expect(origin.getBoundingClientRect().top).toBeAround(originTopBefore - 30, 1)
