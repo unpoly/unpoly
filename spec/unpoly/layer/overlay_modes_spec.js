@@ -1518,6 +1518,20 @@ describe('PopupLayer', function() {
           expect(getComputedStyle(first.origin).anchorName).toBe('none')
         })
 
+        it('keeps a flipped popup on its side when a popup opens from it', async function() {
+          const [origin] = htmlFixtureList(`<a href="#" style="position: absolute; left: 30px; top: ${up.internal.rootHeight() - 40}px">origin</a>`)
+          const first = await up.layer.open({ mode: 'popup', origin, content: '<a href="#">origin in popup</a><div style="height: 200px"></div>', animation: false })
+          expect(first.position).toBe('top')
+          expectAnchored(first, true)
+          const firstRect = first.element.getBoundingClientRect()
+
+          await up.layer.open({ mode: 'popup', origin: first.element.querySelector('a'), content: 'second popup', animation: false })
+
+          expectAnchored(first, false)
+          expect(first.element.getBoundingClientRect().top).toBeAround(firstRect.top, 0.5)
+          expect(first.element.getBoundingClientRect().bottom).toBeAround(origin.getBoundingClientRect().top, 1)
+        })
+
         // Chrome 145 and Safari 27 don't move a popup that the browser keeps at an origin in another such popup.
         it('keeps both popups at their origins after a scroll in the same task', async function() {
           const chain = await openChain(2)
