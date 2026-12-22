@@ -584,6 +584,9 @@ class OverlayWithTether extends Overlay {
   }
 
   onContentSet(): void {
+    // A popup opened from another popup is also positioned by the browser. When the page scrolls, Safari 27 and
+    // Chrome 145 don't move it (a browser bug in chained anchors). We don't work around this: the case is rare,
+    // and a workaround needs one popup to switch the other to JavaScript.
     this._tether.start(this.element, this.flip)
     // The popup may have flipped to the opposite side of its anchor.
     this.position = this._tether.position

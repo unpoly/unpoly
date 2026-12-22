@@ -1480,10 +1480,11 @@ describe('PopupLayer', function() {
       })
 
       it('keeps a popup opened from another popup at its origin after a scroll in the same task', async function() {
-        // Chrome 145 moves a popup that is anchored within another anchored popup away from its origin after a
-        // programmatic scroll in the same frame. Chrome 159 fixed this bug. We don't know which version
-        // between 146 and 159 was the first to fix it.
-        if (AgentDetector.isChromeBefore(159)) pending('Chrome before 159 moves nested anchored popups after a same-frame scroll')
+        // A bug in chained anchor positioning: when the page scrolls, Chrome 145 and Safari 27 don't move a popup
+        // anchored in another anchored popup. We don't work around it (see OverlayWithTether#onContentSet()).
+        // Chrome 159 is fixed, but we don't know the first fixed version. This spec also fails in Safari 27,
+        // which CI doesn't run.
+        if (AgentDetector.isChromeBefore(159)) pending('Chrome before 159 does not move chained anchored popups on scroll')
 
         const [origin] = htmlFixtureList(`
           <a href="#">origin</a>
