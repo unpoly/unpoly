@@ -65,6 +65,21 @@ Returns `undefined` for an overlay that isn't a popup.
 
 -----
 
+# up.Layer#flip
+
+Whether this popup overlay may [open on the opposite side](/learn/customizing-overlays#flipping) of its origin.
+
+Returns `'auto'` or `false`.
+
+Returns `undefined` for an overlay that isn't a popup.
+
+@property up.Layer#flip
+@param {string|boolean|undefined} flip
+  This layer's flip setting.
+@experimental
+
+-----
+
 # up.Layer.prototype.destroyElements()
 
 Destroys the elements that make up this overlay.
