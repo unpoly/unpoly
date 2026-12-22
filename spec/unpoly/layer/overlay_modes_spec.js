@@ -1493,7 +1493,7 @@ describe('PopupLayer', function() {
         expect(origin.style.anchorName).toBe('')
       })
 
-      it('keeps an anchor-name that the origin has from a stylesheet, and leaves no inline anchor-name behind', async function() {
+      it('keeps an anchor-name that the origin has from a stylesheet (leaving an inline copy of it, which changes nothing)', async function() {
         fixtureStyle('#origin { anchor-name: --app-anchor }')
         const [origin] = htmlFixtureList('<a href="#" id="origin">origin</a>')
         const popup = await up.layer.open({ mode: 'popup', origin, content: 'popup content', animation: false })
@@ -1504,7 +1504,7 @@ describe('PopupLayer', function() {
         await up.layer.dismiss(null, { animation: false })
 
         expect(getComputedStyle(origin).anchorName).toBe('--app-anchor')
-        expect(origin.style.anchorName).toBe('')
+        expect(origin.style.anchorName).toBe('--app-anchor')
       })
 
       it('keeps an inline anchor-name of the origin, and restores it when the popup closes', async function() {

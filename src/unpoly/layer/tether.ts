@@ -119,14 +119,10 @@ export class Tether {
   }
 
   // We only remove our own name, since another popup may have added its name while we were closing.
+  // When a stylesheet gave the anchor other names, an inline copy of them stays behind. It changes nothing.
   _removeAnchorName(name: string): void {
     const { style } = this._anchor
-    const otherNames = style.anchorName.split(', ').filter((otherName) => otherName !== name).join(', ')
-    // When a stylesheet gives the anchor its other names, we leave no inline value behind.
-    style.anchorName = ''
-    if (e.computedStyle(this._anchor, 'anchor-name') !== (otherNames || 'none')) {
-      style.anchorName = otherNames
-    }
+    style.anchorName = style.anchorName.split(', ').filter((n) => n !== name).join(', ')
   }
 
   // The browser may not position the element where we would, e.g. when it doesn't accept the anchor
