@@ -9,6 +9,7 @@ export const OVERLAY_VISUAL_KEYS = [
   'mode',
   'position',
   'align',
+  'flip',
   'size',
   'origin', // for tethered anchor element
   'class',

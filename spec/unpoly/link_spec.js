@@ -715,6 +715,15 @@ describe('up.link', function() {
         expect(options.align).toBe('top')
       })
 
+      it('parses an [up-flip] attribute as a boolean', function() {
+        const [flipLink, noFlipLink] = htmlFixtureList(`
+          <a href="/foo" up-layer="new popup" up-flip>label</a>
+          <a href="/foo" up-layer="new popup" up-flip="false">label</a>
+        `)
+        expect(up.link.followOptions(flipLink).flip).toBe(true)
+        expect(up.link.followOptions(noFlipLink).flip).toBe(false)
+      })
+
       it('parses an [up-mode] attribute', function() {
         const [link] = htmlFixtureList('<a href="/foo" up-layer="new" up-mode="drawer">label</a>')
         const options = up.link.followOptions(link)

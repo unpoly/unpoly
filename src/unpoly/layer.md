@@ -152,6 +152,13 @@ up.layer.config.overlay.mainTargets.unshift('.content')
 
   Inherits from `up.layer.config.overlay` and `up.layer.config.any`.
 
+@param {boolean} [config.popup.flip=true]
+  Whether a popup opens on the opposite side of its origin when it doesn't fit on the screen
+  at its position, but fits on the opposite side.
+  See [flipping popups](/learn/customizing-overlays#flipping).
+
+  @experimental
+
 @param {Array<string>} config.foreignOverlaySelectors
   An array of CSS selectors matching overlays not constructed by Unpoly.
 
@@ -299,6 +306,15 @@ console.log(layer.mode) // logs "modal"
 
     By default, popups above or below the origin align their left edges,
     and popups left or right of the origin align their top edges.
+
+  @param {boolean} [options.flip=true]
+    For **popups**, whether to open on the opposite side of the origin when the popup doesn't fit on
+    the screen at its `{ position }`, but fits on the opposite side.
+    See [flipping popups](/learn/customizing-overlays#flipping).
+
+    Defaults to `up.layer.config.popup.flip`.
+
+    @experimental
 
 @section Request
   @mix up.render/request
@@ -748,6 +764,9 @@ This form will show error messages from a [failed submission](/learn/error-respo
 
   @param [up-align]
     @like up.layer.open/options.align
+
+  @param [up-flip='true']
+    @like up.layer.open/options.flip
 
 @section Request
   @mix up-follow/request

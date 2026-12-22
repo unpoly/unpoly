@@ -4,18 +4,25 @@ import { canAnchorPositioning } from '../browser.js'
 import { fail } from '../error.js'
 import { on, type UnbindFunction } from '../event.js'
 import { isAlive } from '../fragment.js'
+import { rootHeight, rootWidth } from '../viewport.js'
 
-// Where a popup sits relative to its anchor (`position`), and how it lines up with the anchor (`align`).
+// Where a popup sits relative to its anchor (`position`), how it lines up with the anchor (`align`),
+// and whether it may open on the opposite side when it doesn't fit (`flip`).
 interface TetherOptions {
   anchor: HTMLElement
   align: string
   position: string
+  flip?: boolean
 }
+
+const OPPOSITE_SIDES: Record<string, string> = { top: 'bottom', bottom: 'top', left: 'right', right: 'left' }
 
 export class Tether {
   declare _anchor: HTMLElement
   declare _align: string
-  declare _position: string
+  // The side of the anchor where the element sits. A flip may change it when starting.
+  declare position: string
+  declare _flip?: boolean
   declare _alignAxis: 'horizontal' | 'vertical'
   declare _element: HTMLElement
   declare _unbind?: UnbindFunction
@@ -29,26 +36,71 @@ export class Tether {
   constructor(options: TetherOptions) {
     this._anchor = options.anchor
     this._align = options.align
-    this._position = options.position
+    this.position = options.position
+    this._flip = options.flip
 
-    this._alignAxis = (this._position === 'top') || (this._position === 'bottom') ? 'horizontal' : 'vertical'
+    this._alignAxis = (this.position === 'top') || (this.position === 'bottom') ? 'horizontal' : 'vertical'
   }
 
   start(element: HTMLElement): void {
     this._element = element
-    // We read the margins once, so a sync only reads the boxes of the element and the anchor.
-    // A computed margin is never blank.
-    this._elementMargin = {
-      top:    e.computedStyleNumber(element, 'margin-top')!,
-      right:  e.computedStyleNumber(element, 'margin-right')!,
-      bottom: e.computedStyleNumber(element, 'margin-bottom')!,
-      left:   e.computedStyleNumber(element, 'margin-left')!
-    }
+    this._readMargins()
     if (canAnchorPositioning()) {
       this._anchorWithCSS()
-      this.checkAnchored()
     } else {
       this._follow()
+    }
+    // Either way the element is out of the flow now, so we can measure its size.
+    if (this._flip) this._flipIfCramped()
+    this.checkAnchored()
+  }
+
+  // We read the margins once, so a sync only reads the boxes of the element and the anchor.
+  // A computed margin is never blank.
+  _readMargins(): void {
+    this._elementMargin = {
+      top:    e.computedStyleNumber(this._element, 'margin-top')!,
+      right:  e.computedStyleNumber(this._element, 'margin-right')!,
+      bottom: e.computedStyleNumber(this._element, 'margin-bottom')!,
+      left:   e.computedStyleNumber(this._element, 'margin-left')!
+    }
+  }
+
+  // When the element doesn't fit on the screen at its side of the anchor, but fits on the opposite side,
+  // we move it there. We only flip when starting, so the element never jumps while the user scrolls.
+  _flipIfCramped(): void {
+    const elementBox = this._element.getBoundingClientRect()
+    const anchorBox = this._anchor.getBoundingClientRect()
+    const margin = this._elementMargin
+    let size
+    let anchorStart
+    let anchorEnd
+    let screenSize
+    if (this._alignAxis === 'horizontal') { // position is 'top' or 'bottom'
+      size = elementBox.height + margin.top + margin.bottom
+      anchorStart = anchorBox.top
+      anchorEnd = anchorBox.bottom
+      screenSize = rootHeight()
+    } else { // position is 'left' or 'right'
+      size = elementBox.width + margin.left + margin.right
+      anchorStart = anchorBox.left
+      anchorEnd = anchorBox.right
+      screenSize = rootWidth()
+    }
+    // Whether the element with its margins fits between the anchor and the screen edge before the anchor
+    // (above or left of it), or after the anchor (below or right of it).
+    const fitsBefore = (anchorStart <= screenSize) && (anchorStart - size >= 0)
+    const fitsAfter = (anchorEnd >= 0) && (anchorEnd + size <= screenSize)
+    const isBefore = (this.position === 'top') || (this.position === 'left')
+    const [fitsHere, fitsOpposite] = isBefore ? [fitsBefore, fitsAfter] : [fitsAfter, fitsBefore]
+    if (!fitsHere && fitsOpposite) {
+      this.position = OPPOSITE_SIDES[this.position]
+      // The [position] attribute shows the real side, for styles like an arrow pointing to the anchor.
+      // While anchored, the attribute also moves the element (see layer.sass).
+      this._element.setAttribute('position', this.position)
+      // Styles for the new side may have other margins.
+      this._readMargins()
+      this.sync()
     }
   }
 
@@ -152,7 +204,7 @@ export class Tether {
 
     switch (this._alignAxis) {
       case 'horizontal': { // position is 'top' or 'bottom'
-        switch (this._position) {
+        switch (this.position) {
           case 'top':
             top = anchorBox.top - elementMargin.bottom - elementBox.height
             break
@@ -221,7 +273,7 @@ export class Tether {
             // ------- |
             //  margin | anchor
         }
-        switch (this._position) {
+        switch (this.position) {
           case 'left':
             left = anchorBox.left - elementMargin.right - elementBox.width
             break
@@ -243,7 +295,7 @@ export class Tether {
   }
 
   _describeConstraints(): { position: string, align: string } {
-    return { position: this._position, align: this._align }
+    return { position: this.position, align: this._align }
   }
 
   _setOffset(left: number, top: number): void {

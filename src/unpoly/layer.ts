@@ -69,6 +69,7 @@ export const layerConfig = newConfig('up.layer.config', (): t.LayerConfig => ({
   popup: {
     mainTargets: ['[up-main~=popup]'],
     position: 'bottom',
+    flip: true,
     size: 'medium',
     dismissible: 'outside key',
     trapFocus: false,

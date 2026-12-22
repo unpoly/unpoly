@@ -988,12 +988,13 @@ describe('PopupLayer', function() {
     }
 
     const openPopup = function(popupOptions = {}) {
+      // The popup fits on every side of the origin, so it never flips.
       const origin = fixture('.origin', {
         style: {
           'position': 'absolute',
-          'left': '30px',
+          'left': '400px',
           'width': '50px',
-          'top': '70px',
+          'top': '200px',
           'height': '20px',
           'background-color': 'red'
         }
@@ -1087,6 +1088,101 @@ describe('PopupLayer', function() {
         expect(popupRect.top).toBeAround(origin.getBoundingClientRect().bottom, 1)
         const elementInPopup = document.elementFromPoint(popupRect.left + 5, popupRect.top + 5)
         expect(popup.element.contains(elementInPopup)).toBe(true)
+      })
+
+      describe('when the popup does not fit between its origin and the screen edge', function() {
+
+        // An origin near the bottom edge of the screen, with a popup too tall to fit below it.
+        async function openTallPopupNearBottom(options = {}) {
+          const [origin] = htmlFixtureList('<a href="#" style="position: absolute; left: 30px; top: 700px">origin</a>')
+          const popup = await up.layer.open({ mode: 'popup', origin, content: '<div style="height: 200px">popup content</div>', animation: false, ...options })
+          expectAnchored(popup, anchored)
+          return { origin, popup }
+        }
+
+        it('opens on the opposite side, and shows that side as its position', async function() {
+          const { origin, popup } = await openTallPopupNearBottom({ position: 'bottom' })
+
+          expect(popup.position).toBe('top')
+          expect(popup.element).toHaveAttribute('position', 'top')
+          expect(popup.element.getBoundingClientRect().bottom).toBeAround(origin.getBoundingClientRect().top, 1)
+          expect(popup.element.getBoundingClientRect().left).toBeAround(origin.getBoundingClientRect().left, 1)
+        })
+
+        it('opens on the opposite side with the margins for that side', async function() {
+          fixtureStyle('up-popup[position=bottom] { margin-top: 5px }')
+          fixtureStyle('up-popup[position=top] { margin-bottom: 15px }')
+          const { origin, popup } = await openTallPopupNearBottom({ position: 'bottom' })
+
+          expect(popup.position).toBe('top')
+          expect(popup.element.getBoundingClientRect().bottom).toBeAround(origin.getBoundingClientRect().top - 15, 1)
+        })
+
+        it('flips horizontally for a { position: "right" } near the right screen edge', async function() {
+          const [origin] = htmlFixtureList('<a href="#" style="position: absolute; right: 50px; top: 50px">origin</a>')
+          const popup = await up.layer.open({ mode: 'popup', origin, position: 'right', size: 'medium', content: 'popup content', animation: false })
+          expectAnchored(popup, anchored)
+
+          expect(popup.position).toBe('left')
+          expect(popup.align).toBe('top')
+          expect(popup.element.getBoundingClientRect().right).toBeAround(origin.getBoundingClientRect().left, 1)
+          expect(popup.element.getBoundingClientRect().top).toBeAround(origin.getBoundingClientRect().top, 1)
+        })
+
+        it('keeps its side with { flip: false }', async function() {
+          const { origin, popup } = await openTallPopupNearBottom({ position: 'bottom', flip: false })
+
+          expect(popup.position).toBe('bottom')
+          expect(popup.element).toHaveAttribute('position', 'bottom')
+          expect(popup.element.getBoundingClientRect().top).toBeAround(origin.getBoundingClientRect().bottom, 1)
+        })
+
+        it('keeps its side when up.layer.config.popup.flip is false', async function() {
+          up.layer.config.popup.flip = false
+          const { popup } = await openTallPopupNearBottom({ position: 'bottom' })
+
+          expect(popup.position).toBe('bottom')
+        })
+
+        it('keeps its side when it does not fit on the opposite side either', async function() {
+          const [origin] = htmlFixtureList('<a href="#" style="position: absolute; left: 30px; top: 300px">origin</a>')
+          const popup = await up.layer.open({ mode: 'popup', origin, position: 'bottom', content: '<div style="height: 600px">popup content</div>', animation: false })
+          expectAnchored(popup, anchored)
+
+          expect(popup.position).toBe('bottom')
+          expect(popup.element.getBoundingClientRect().top).toBeAround(origin.getBoundingClientRect().bottom, 1)
+        })
+
+        it('keeps its side when its origin is below the screen', async function() {
+          const [_spacer, origin] = htmlFixtureList(`
+            <div style="height: 3000px"></div>
+            <a href="#">origin</a>
+            <div style="height: 3000px"></div>
+          `)
+          const popup = await up.layer.open({ mode: 'popup', origin, position: 'bottom', content: 'popup content', animation: false, scroll: false })
+          expectAnchored(popup, anchored)
+
+          expect(popup.position).toBe('bottom')
+        })
+
+        it('does not flip when the page scrolls after opening', async function() {
+          const [_spacer, origin] = htmlFixtureList(`
+            <div style="height: 300px"></div>
+            <a href="#">origin</a>
+            <div style="height: 3000px"></div>
+          `)
+          const popup = await up.layer.open({ mode: 'popup', origin, position: 'bottom', content: '<div style="height: 200px">popup content</div>', animation: false })
+          expectAnchored(popup, anchored)
+          expect(popup.position).toBe('bottom')
+
+          // Now the popup has no room below the origin, but would fit above it.
+          up.viewport.root.scrollTop = origin.getBoundingClientRect().bottom - 700
+          await jasmine.waitAnimationFrames(2)
+
+          expect(popup.position).toBe('bottom')
+          expect(popup.element).toHaveAttribute('position', 'bottom')
+          expect(popup.element.getBoundingClientRect().top).toBeAround(origin.getBoundingClientRect().bottom, 1)
+        })
       })
 
       describe('with { position: "right" } but no { align }', function() {

@@ -115,6 +115,30 @@ and popups left or right of the origin align their top edges. Any other combinat
 
 To change the default for all popups, configure `up.layer.config.popup.position` and `up.layer.config.popup.align`.
 
+### Flipping to the opposite side {#flipping}
+
+When a popup doesn't fit on the screen at its position, but fits on the opposite side of its origin,
+it opens on that side. A popup that should open below a link at the bottom of the screen opens above it.
+Popups above or below the origin flip vertically, popups left or right of it flip horizontally. The alignment stays the same.
+
+A popup only flips when it opens, never while the page scrolls. When it fits on neither side, it keeps its position.
+
+The [`[position]` attribute](#overriding-styles) and `up.Layer#position` show the side where the popup opened.
+Use the attribute to style the popup for each side, like an arrow pointing to the origin:
+
+```css
+up-popup[position=bottom] {
+  margin-top: 10px; /* make room for the arrow */
+}
+
+up-popup[position=top] {
+  margin-bottom: 10px;
+}
+```
+
+To keep a popup on its side, set an `[up-flip="false"]` attribute on the opening link,
+or pass `{ flip: false }` to `up.layer.open()`. To disable flipping for all popups, configure `up.layer.config.popup.flip = false`.
+
 ### Following the origin {#following-the-origin}
 
 In browsers that support [CSS anchor positioning](https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_anchor_positioning),

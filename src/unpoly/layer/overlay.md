@@ -38,6 +38,9 @@ The [position](/learn/customizing-overlays#popup-position) of this popup or draw
 
 Returns a string like `'top'`, `'right'`, `'bottom'` or `'left'`.
 
+When a popup [flipped](/learn/customizing-overlays#flipping) to the opposite side of its origin,
+this is the side where it opened.
+
 Returns `undefined` for an overlay that isn't a popup or drawer.
 
 @property up.Layer#position

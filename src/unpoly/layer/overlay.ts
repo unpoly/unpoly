@@ -45,6 +45,7 @@ export abstract class Overlay extends Layer {
     // How the overlay looks and animates (see OVERLAY_VISUAL_KEYS)
     this.position = options.position
     this.align = options.align
+    this.flip = options.flip
     this.size = options.size
     this.origin = options.origin // for tethered anchor element
     this.class = options.class
@@ -567,7 +568,8 @@ class OverlayWithTether extends Overlay {
       anchor: this.origin as HTMLElement,
       // The popup's mode config defaults the position, our constructor the alignment.
       align: this.align!,
-      position: this.position!
+      position: this.position!,
+      flip: this.flip,
     })
     this.createElement(this._getParentElement())
     this.createContentElement(this.element)
@@ -584,6 +586,8 @@ class OverlayWithTether extends Overlay {
 
   onContentSet(): void {
     this._tether.start(this.element)
+    // The popup may have flipped to the opposite side of its anchor.
+    this.position = this._tether.position
   }
 
   onElementsRemoved(): void {

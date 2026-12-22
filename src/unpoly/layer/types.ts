@@ -48,6 +48,8 @@ The options that an overlay copies onto itself. The layer config has defaults fo
 */
 export interface OverlayProps {
   class?: string
+  // Only popups flip.
+  flip?: boolean
   backdrop: boolean
   dismissLabel: string
   dismissARIALabel: string
