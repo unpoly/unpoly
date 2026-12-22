@@ -15,8 +15,6 @@ interface TetherOptions {
   flip?: boolean | 'auto'
 }
 
-const OPPOSITE_SIDES: Record<string, string> = { top: 'bottom', bottom: 'top', left: 'right', right: 'left' }
-
 // The sides where a box starts and ends on one axis.
 type Axis = readonly ['left', 'right'] | readonly ['top', 'bottom']
 const HORIZONTAL: Axis = ['left', 'right']
@@ -87,32 +85,18 @@ export class Tether {
   // When the element doesn't fit on the screen at its side of the anchor, but fits on the opposite side,
   // we move it there. We only flip when starting, so the element never jumps while the user scrolls.
   _flipIfCramped(): void {
-    const elementBox = this._element.getBoundingClientRect()
-    const anchorBox = this._anchor.getBoundingClientRect()
-    const margin = this._elementMargin
-    let size
-    let anchorStart
-    let anchorEnd
-    let screenSize
-    if (this._positionAxis === VERTICAL) { // position is 'top' or 'bottom'
-      size = elementBox.height + margin.top + margin.bottom
-      anchorStart = anchorBox.top
-      anchorEnd = anchorBox.bottom
-      screenSize = rootHeight()
-    } else { // position is 'left' or 'right'
-      size = elementBox.width + margin.left + margin.right
-      anchorStart = anchorBox.left
-      anchorEnd = anchorBox.right
-      screenSize = rootWidth()
+    const [start, end] = this._positionAxis
+    const marginBox = this._marginBox()
+    const screen = { top: 0, left: 0, bottom: rootHeight(), right: rootWidth() }
+    // Whether the element with its margins fits on the screen at the given side of the anchor.
+    // When the anchor is outside the screen, the element fits on neither side.
+    const fitsAt = (position: string) => {
+      const distance = this._distanceToTarget(position)[start]
+      return (marginBox[start] + distance >= screen[start]) && (marginBox[end] + distance <= screen[end])
     }
-    // Whether the element with its margins fits between the anchor and the screen edge before the anchor
-    // (above or left of it), or after the anchor (below or right of it).
-    const fitsBefore = (anchorStart <= screenSize) && (anchorStart - size >= 0)
-    const fitsAfter = (anchorEnd >= 0) && (anchorEnd + size <= screenSize)
-    const isBefore = (this.position === 'top') || (this.position === 'left')
-    const [fitsHere, fitsOpposite] = isBefore ? [fitsBefore, fitsAfter] : [fitsAfter, fitsBefore]
-    if (!fitsHere && fitsOpposite) {
-      this.position = OPPOSITE_SIDES[this.position]
+    const opposite = (this.position === start) ? end : start
+    if (!fitsAt(this.position) && fitsAt(opposite)) {
+      this.position = opposite
       // The [position] attribute shows the real side, for styles like an arrow pointing to the anchor.
       // While anchored, the attribute also moves the element (see layer.sass).
       this._element.setAttribute('position', this.position)
@@ -215,25 +199,18 @@ export class Tether {
   // Returns how far the element's border box is from where it belongs at its anchor, in viewport coordinates.
   // The rules for up-popup.up-css-anchored in layer.sass compute the same position in CSS. When you change one,
   // change the other.
-  _distanceToTarget(): Distance {
-    const elementBox = this._element.getBoundingClientRect()
-    const elementMargin = this._elementMargin
-    const anchorBox = this._anchor.getBoundingClientRect()
+  _distanceToTarget(position = this.position): Distance {
     // The element's margin box touches the anchor.
-    const marginBox = {
-      top: elementBox.top - elementMargin.top,
-      right: elementBox.right + elementMargin.right,
-      bottom: elementBox.bottom + elementMargin.bottom,
-      left: elementBox.left - elementMargin.left,
-    }
+    const marginBox = this._marginBox()
+    const anchorBox = this._anchor.getBoundingClientRect()
     const distance: Partial<Distance> = {}
 
     // On the axis of the position, the element sits outside the anchor.
     let [start, end] = this._positionAxis
-    if (this.position === start) {
+    if (position === start) {
       // The element ends at the anchor's start, e.g. above the anchor.
       distance[start] = anchorBox[start] - marginBox[end]
-    } else if (this.position === end) {
+    } else if (position === end) {
       // The element starts at the anchor's end, e.g. below the anchor.
       distance[start] = anchorBox[end] - marginBox[start]
     }
@@ -257,6 +234,17 @@ export class Tether {
     }
 
     return { left, top }
+  }
+
+  _marginBox(): Record<'top' | 'right' | 'bottom' | 'left', number> {
+    const elementBox = this._element.getBoundingClientRect()
+    const margin = this._elementMargin
+    return {
+      top: elementBox.top - margin.top,
+      right: elementBox.right + margin.right,
+      bottom: elementBox.bottom + margin.bottom,
+      left: elementBox.left - margin.left,
+    }
   }
 
   _describeConstraints(): { position: string, align: string } {
