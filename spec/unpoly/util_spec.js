@@ -924,6 +924,11 @@ describe('up.util', () => {
         expect(up.util.normalizeURL(`http://${location.host}/foo/bar`)).toBe('/foo/bar')
       })
 
+      it('keeps the origin when the path would become a protocol-relative URL', () => {
+        const url = `${location.origin}//en/sign-in`
+        expect(up.util.normalizeURL(url)).toBe(url)
+      })
+
       it('preserves a protocol and hostname for a URL from another domain', () => {
         expect(up.util.normalizeURL('http://example.com/foo/bar')).toBe('http://example.com/foo/bar')
       })
