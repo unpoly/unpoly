@@ -35,7 +35,7 @@ export function normalizeURL(url: string | t.ParsedURL, options?: t.NormalizeURL
   let normalized = ''
 
   if (options.host === 'cross-domain') {
-    options.host = isCrossOrigin(parts)
+    options.host = isCrossOrigin(parts) || parts.pathname.startsWith('//')
   }
 
   if (options.host) {
