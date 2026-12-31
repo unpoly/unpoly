@@ -258,6 +258,8 @@ describe('up.Params', function() {
       expect(toObject("xfoo")).toEqual({ "xfoo": null })
       expect(toObject("foo=")).toEqual({ "foo": "" })
       expect(toObject("foo=bar")).toEqual({ "foo": "bar" })
+      expect(toObject("foo=bar=baz")).toEqual({ "foo": "bar=baz" })
+      expect(toObject("foo=bar==")).toEqual({ "foo": "bar==" })
       expect(toObject("foo=\"bar\"")).toEqual({ "foo": "\"bar\"" })
 
       expect(toObject("foo=bar&foo=quux")).toEqual({ "foo": "quux" })
@@ -498,6 +500,12 @@ describe('up.Params', function() {
       const url = 'http://foo.bar/path'
       const params = up.Params.fromURL(url)
       expect(params.toArray()).toEqual([])
+    })
+
+    it('keeps an unescaped = in a query value', function() {
+      const url = 'http://foo.bar/path?token=abc=def'
+      const params = up.Params.fromURL(url)
+      expect(params.toArray()).toEqual([{ name: 'token', value: 'abc=def' }])
     })
   })
 
