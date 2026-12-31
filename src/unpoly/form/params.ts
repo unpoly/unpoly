@@ -156,7 +156,9 @@ export class Params {
   _addAllFromQuery(query: string): void {
     for (let part of query.split('&')) {
       if (part) {
-        let [name, value] = part.split('=') as [string, string | null | undefined]
+        let equalIndex = part.indexOf('=')
+        let name = equalIndex >= 0 ? part.slice(0, equalIndex) : part
+        let value: string | null = equalIndex >= 0 ? part.slice(equalIndex + 1) : null
         name = decodeURIComponent(name)
         // There are three forms we need to handle:
         // (1) foo=bar should become { name: 'foo', bar: 'bar' }
@@ -164,8 +166,6 @@ export class Params {
         // (3) foo     should become { name: 'foo', bar: null }
         if (u.isGiven(value)) {
           value = decodeURIComponent(value)
-        } else {
-          value = null
         }
         this.add(name, value)
       }

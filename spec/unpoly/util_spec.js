@@ -940,6 +940,12 @@ describe('up.util', () => {
         expect(up.util.normalizeURL('http://example.com:8080/foo/bar')).toBe('http://example.com:8080/foo/bar')
       })
 
+      it('preserves protocol, hostname and port for a URL from this hostname, but another port', () => {
+        const otherPort = (Number(location.port) || 80) + 1
+        const url = `${location.protocol}//${location.hostname}:${otherPort}/foo/bar`
+        expect(up.util.normalizeURL(url)).toBe(url)
+      })
+
       it('preserves a query string', () => {
         expect(up.util.normalizeURL('/foo/bar?key=value')).toBe('/foo/bar?key=value')
       })
@@ -1033,6 +1039,17 @@ describe('up.util', () => {
 
       it('returns false for a fully qualified URL with a different hostname than the current location', function() {
         const fullURL = `${location.protocol}//other-host.tld/foo`
+        expect(up.internal.isCrossOrigin(fullURL)).toBe(true)
+      })
+
+      it('returns true for a fully qualified URL with a different port than the current location', function() {
+        const otherPort = (Number(location.port) || 80) + 1
+        const fullURL = `${location.protocol}//${location.hostname}:${otherPort}/foo`
+        expect(up.internal.isCrossOrigin(fullURL)).toBe(true)
+      })
+
+      it('returns true for a default-port URL when the current location has a non-standard port', function() {
+        const fullURL = `${location.protocol}//${location.hostname}/foo`
         expect(up.internal.isCrossOrigin(fullURL)).toBe(true)
       })
     })

@@ -150,6 +150,42 @@ describe('up.history', function() {
       })
     })
 
+    describe('history state adoption', function() {
+
+      it('adopts a plain object history state', function() {
+        up.history.replace('/path')
+        history.replaceState({ custom: 1 }, '', '/path')
+        expect(history.state.up).toBe(true)
+        expect(history.state.custom).toBe(1)
+      })
+
+      it('adopts a plain object history state with an own constructor key', function() {
+        up.history.replace('/path')
+        history.replaceState({ constructor: 'x', custom: 1 }, '', '/path')
+        expect(history.state.up).toBe(true)
+        expect(history.state.custom).toBe(1)
+        expect(history.state.constructor).toBe('x')
+      })
+
+      it('does not adopt a history state that is not a plain object', function() {
+        up.history.replace('/path')
+        history.replaceState([1, 2], '', '/path')
+        expect(Array.isArray(history.state)).toBe(true)
+        expect(history.state[0]).toBe(1)
+        expect(history.state[1]).toBe(2)
+        expect(history.state.up).toBeUndefined()
+      })
+
+      it('does not adopt a Date history state', function() {
+        up.history.replace('/path')
+        history.replaceState(new Date(0), '', '/path')
+        expect(history.state instanceof Date).toBe(true)
+        expect(history.state.getTime()).toBe(0)
+        expect(history.state.up).toBeUndefined()
+      })
+
+    })
+
     describe('up.history.location', function() {
 
       it('returns the current browser location', () => expect(up.history.location).toMatchURL(location.href))

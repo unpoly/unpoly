@@ -268,6 +268,11 @@ describe('up.Params', function() {
       expect(toObject("foo=bar&baz=")).toEqual({ "foo": "bar", "baz": "" })
     })
 
+    it('keeps further = characters in a query value', function() {
+      expect(toObject("foo=bar=baz")).toEqual({ "foo": "bar=baz" })
+      expect(toObject("foo=bar==")).toEqual({ "foo": "bar==" })
+    })
+
     it('URL-decodes keys and values', function() {
       expect(toObject("my%20weird%20field=q1%212%22%27w%245%267%2Fz8%29%3F")).toEqual({ "my weird field": "q1!2\"'w$5&7/z8)?" })
       expect(toObject("a=b&pid%3D1234=1023")).toEqual({ "pid=1234": "1023", "a": "b" })
@@ -498,6 +503,12 @@ describe('up.Params', function() {
       const url = 'http://foo.bar/path'
       const params = up.Params.fromURL(url)
       expect(params.toArray()).toEqual([])
+    })
+
+    it('keeps an unescaped = in a query value', function() {
+      const url = 'http://foo.bar/path?token=abc=def'
+      const params = up.Params.fromURL(url)
+      expect(params.toArray()).toEqual([{ name: 'token', value: 'abc=def' }])
     })
   })
 

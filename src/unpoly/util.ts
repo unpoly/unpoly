@@ -93,6 +93,7 @@ export function matchableURLPatternAtom(patternAtom: string): string | string[] 
 // https://jsben.ch/kBATt
 const APP_PROTOCOL = location.protocol
 const APP_HOSTNAME = location.hostname
+const APP_PORT = location.port
 const APP_ORIGIN = location.origin
 
 export function isCrossOrigin(urlOrAnchor: string | t.ParsedURL): boolean {
@@ -103,7 +104,7 @@ export function isCrossOrigin(urlOrAnchor: string | t.ParsedURL): boolean {
   }
 
   const parts = parseURL(urlOrAnchor)
-  return (APP_HOSTNAME !== parts.hostname) || (APP_PROTOCOL !== parts.protocol)
+  return (APP_HOSTNAME !== parts.hostname) || (APP_PROTOCOL !== parts.protocol) || (APP_PORT !== parts.port)
 }
 
 export function parseURL(url: string | t.ParsedURL): t.ParsedURL {
