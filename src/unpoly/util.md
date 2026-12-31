@@ -88,7 +88,7 @@ up.util.normalizeURL('/bar#hash', { hash: false }) // result: '/bar'
 @param {boolean|string} [options.host='cross-domain']
   Whether to include protocol, hostname and port in the normalized URL.
 
-  When set to `'cross-domain'` (the default), the host is only included if it differs from the page's hostname.
+  When set to `'cross-domain'` (the default), the host is only included if it differs from the page's origin.
 
   The port is omitted if the port is the standard port for the given protocol, e.g. `:443` for `https://`.
 @param {boolean} [options.hash=true]
