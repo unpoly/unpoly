@@ -227,7 +227,7 @@ function adoptState(): void {
 
   // Add our { up } key to "don't care" states like "", null or {}, but not
   // to other values.
-  if (u.isBlank(state) || u.isObject(state)) {
+  if (u.isMissing(state) || (state === '') || u.isOptions(state)) {
     withTrackOptions({ pauseTracking: true }, function() {
       history.replaceState({ ...state, up: true }, '')
     })
