@@ -258,8 +258,6 @@ describe('up.Params', function() {
       expect(toObject("xfoo")).toEqual({ "xfoo": null })
       expect(toObject("foo=")).toEqual({ "foo": "" })
       expect(toObject("foo=bar")).toEqual({ "foo": "bar" })
-      expect(toObject("foo=bar=baz")).toEqual({ "foo": "bar=baz" })
-      expect(toObject("foo=bar==")).toEqual({ "foo": "bar==" })
       expect(toObject("foo=\"bar\"")).toEqual({ "foo": "\"bar\"" })
 
       expect(toObject("foo=bar&foo=quux")).toEqual({ "foo": "quux" })
@@ -268,6 +266,11 @@ describe('up.Params', function() {
       expect(toObject("&foo=1&&bar=2")).toEqual({ "foo": "1", "bar": "2" })
       expect(toObject("foo&bar=")).toEqual({ "foo": null, "bar": "" })
       expect(toObject("foo=bar&baz=")).toEqual({ "foo": "bar", "baz": "" })
+    })
+
+    it('keeps further = characters in a query value', function() {
+      expect(toObject("foo=bar=baz")).toEqual({ "foo": "bar=baz" })
+      expect(toObject("foo=bar==")).toEqual({ "foo": "bar==" })
     })
 
     it('URL-decodes keys and values', function() {
