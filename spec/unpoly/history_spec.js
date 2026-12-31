@@ -159,6 +159,14 @@ describe('up.history', function() {
         expect(history.state.custom).toBe(1)
       })
 
+      it('adopts a plain object history state with an own constructor key', function() {
+        up.history.replace('/path')
+        history.replaceState({ constructor: 'x', custom: 1 }, '', '/path')
+        expect(history.state.up).toBe(true)
+        expect(history.state.custom).toBe(1)
+        expect(history.state.constructor).toBe('x')
+      })
+
       it('does not adopt a history state that is not a plain object', function() {
         up.history.replace('/path')
         history.replaceState([1, 2], '', '/path')
