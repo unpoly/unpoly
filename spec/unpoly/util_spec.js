@@ -1047,6 +1047,11 @@ describe('up.util', () => {
         const fullURL = `${location.protocol}//${location.hostname}:${otherPort}/foo`
         expect(up.internal.isCrossOrigin(fullURL)).toBe(true)
       })
+
+      it('returns true for a default-port URL when the current location has a non-standard port', function() {
+        const fullURL = `${location.protocol}//${location.hostname}/foo`
+        expect(up.internal.isCrossOrigin(fullURL)).toBe(true)
+      })
     })
 
 //      it 'copies inherited values', ->

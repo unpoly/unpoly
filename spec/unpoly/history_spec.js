@@ -168,6 +168,14 @@ describe('up.history', function() {
         expect(history.state.up).toBeUndefined()
       })
 
+      it('does not adopt a Date history state', function() {
+        up.history.replace('/path')
+        history.replaceState(new Date(0), '', '/path')
+        expect(history.state instanceof Date).toBe(true)
+        expect(history.state.getTime()).toBe(0)
+        expect(history.state.up).toBeUndefined()
+      })
+
     })
 
     describe('up.history.location', function() {
